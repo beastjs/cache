@@ -13,21 +13,21 @@
     "icons:check": "bun scripts/build-icons.ts --svg src/lib/icons/svg --out src/lib/icons/icons.ts --check"
   },
   "dependencies": {
-    "beast-tsrx": "0.25.0",
+    "beast-tsrx": "0.29.0",
     "clsx": "^2.1.1",
-    "octane": "0.25.0",
+    "octane": "0.29.0",
     "tailwind-merge": "^3.6.0",
-    "@octanejs/base-ui": "0.1.79"
+    "@octanejs/base-ui": "0.1.83"
   },
   "devDependencies": {
-    "@beastjs/cli": "0.3.3",
-    "@beastjs/devtools": "0.1.23",
+    "@beastjs/cli": "0.4.1",
+    "@beastjs/devtools": "0.2.0",
     "@beastjs/page-builder": "0.3.0",
-    "@octanejs/rsbuild-plugin": "0.2.8",
+    "@octanejs/rsbuild-plugin": "0.2.12",
     "@rsbuild/core": "^2.2.2",
     "@rsbuild/plugin-tailwindcss": "^2.0.3",
     "@tsrx/oxc": "0.24.0",
-    "@tsrx/typescript-plugin": "0.7.15",
+    "@tsrx/typescript-plugin": "0.7.23",
     "@types/node": "^26.2.0",
     "svgo": "^4.1.0",
     "tailwindcss": "^4.3.3",
