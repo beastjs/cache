@@ -643,8 +643,11 @@ button:disabled {
 
 .swipe-track[data-mouse-dragging] {
   cursor: grabbing;
-  scroll-snap-type: none;
   user-select: none;
+}
+
+.swipe-track:is([data-mouse-dragging], [data-mouse-settling]) {
+  scroll-snap-type: none;
 }
 
 .swipe-track[data-mouse-dragging] .item-link {

@@ -19,3 +19,4 @@ All notable changes to `cache` will be recorded here.
 - Added an optional Condition field beside Quantity in the item editor and displayed saved conditions on item pages.
 - Stockroom URLs remember the List or Swipe view, current slide, and open item.
 - Swipe view supports dragging cards with a mouse.
+- Mouse swipes continue from the release position in the drag direction.
