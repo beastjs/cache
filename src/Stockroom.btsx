@@ -11,7 +11,6 @@ import type { WarehouseSettings as Settings } from './warehouse-settings'
 setup
   const params = new URLSearchParams(window.location.search)
   const shareId = params.get('viewer')
-  const itemId = params.get('item')
   const isSettings = shareId === null && params.get('page') === 'settings'
   const { user, isLoading } = useFirebaseUser()
   const checkingSession = isLoading && !user
@@ -49,9 +48,9 @@ setup
   const currentSettings = accountSettings?.account === user ? accountSettings.data : null
 
 if currentViewer?.data
-  App(user={user} checkingSession={checkingSession} shareId={shareId} itemId={itemId} sharedInventory={currentViewer.data})
+  App(user={user} checkingSession={checkingSession} sharedInventory={currentViewer.data})
 elseif shareId === null && !isSettings
-  App(user={user} checkingSession={checkingSession} shareId={shareId} itemId={itemId} accountSettings={currentSettings})
+  App(user={user} checkingSession={checkingSession} accountSettings={currentSettings})
 else
   fragment
     header.topbar

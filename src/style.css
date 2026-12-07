@@ -637,6 +637,20 @@ button:disabled {
   scroll-snap-type: x mandatory;
 }
 
+.swipe-track:has(:where(.swipe-slide + .swipe-slide)) {
+  cursor: grab;
+}
+
+.swipe-track[data-mouse-dragging] {
+  cursor: grabbing;
+  scroll-snap-type: none;
+  user-select: none;
+}
+
+.swipe-track[data-mouse-dragging] .item-link {
+  cursor: inherit;
+}
+
 .swipe-track:focus-visible {
   outline-offset: 3px;
 }
@@ -673,6 +687,10 @@ button:disabled {
   font: 12px var(--mono);
   overflow-wrap: anywhere;
 }
+.slide-meta > span {
+  text-transform: capitalize;
+  margin-left: 6px;
+}
 .slide-content h3 {
   margin-top: 11px;
   font-size: clamp(1.6rem, 3vw, 2.8rem);
@@ -684,7 +702,7 @@ button:disabled {
 .slide-spec {
   margin-top: 8px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 18px;
   overflow-wrap: anywhere;
 }
 .slide-details {

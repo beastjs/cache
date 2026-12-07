@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@octanejs/base-ui": "0.1.83",
+    "@octanejs/nuqs": "0.1.69",
     "beast-tsrx": "0.29.0",
     "clsx": "^2.1.1",
     "convex": "^1.51.1",

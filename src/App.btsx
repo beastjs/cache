@@ -1,3 +1,4 @@
+import { createSerializer, parseAsString, parseAsStringLiteral, useQueryStates } from '@octanejs/nuqs'
 import type { User } from 'firebase/auth'
 import { useEffect, useState } from 'octane'
 import { Icon } from './lib/icons'
@@ -14,20 +15,24 @@ module
   interface AppProps {
     user: User | null
     checkingSession: boolean
-    shareId: string | null
-    itemId: string | null
     sharedInventory?: SharedWarehouse
     accountSettings?: WarehouseSettings | null
   }
+  const inventorySearch = {
+    view: parseAsStringLiteral(['list', 'swipe'] as const).withDefault('list'),
+    item: parseAsString,
+    slide: parseAsString
+  }
+  const serializeInventorySearch = createSerializer(inventorySearch)
 
-props { user, checkingSession, shareId, itemId, sharedInventory, accountSettings }: AppProps
+props { user, checkingSession, sharedInventory, accountSettings }: AppProps
 
 setup
   const [items, setItems] = useState(loadInventory)
   const [localSettings, setLocalSettings] = useState(loadWarehouseSettings)
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<Category | ''>('')
-  const [view, setView] = useState<'list' | 'swipe'>('list')
+  const [{ view, item: itemId, slide }, setSearch] = useQueryStates(inventorySearch)
   const [editor, setEditor] = useState<{ item: InventoryItem | null } | null>(null)
   const [message, setMessage] = useState('')
 
@@ -49,19 +54,29 @@ setup
     const timer = window.setTimeout(() => setMessage(''), 3500)
     return () => window.clearTimeout(timer)
   }, [message])
+  useEffect(() => {
+    setEditor(null)
+    setMessage('')
+  }, [itemId])
 
   const inventory = sharedInventory?.items ?? items
   const settings = sharedInventory?.settings ?? accountSettings ?? localSettings
   const selectedItem = inventory.find(item => item.id === itemId)
-  const catalogParams = new URLSearchParams()
-  if (shareId !== null) catalogParams.set('viewer', shareId)
-  const catalogHref = `?${catalogParams}`
-  const itemHref = (id: string) => {
-    const params = new URLSearchParams(catalogParams)
-    params.set('item', id)
-    return `?${params}`
-  }
   const filtered = filterItems(inventory, query, category)
+  const slideForItem = (id: string | null) => view === 'swipe' ? id ?? selectedItem?.id ?? slide : slide
+  const itemHref = (id: string | null) => serializeInventorySearch(new URLSearchParams(window.location.search), {
+    view, item: id, slide: slideForItem(id)
+  }) || '?'
+  const navigateItem = (event: MouseEvent, id: string | null) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    void setSearch({ item: id, slide: slideForItem(id) }, { history: 'push', scroll: true })
+  }
+  const setView = (next: 'list' | 'swipe') => {
+    if (next === view) return
+    const currentSlide = next === 'swipe' ? filtered.find(item => item.id === slide)?.id ?? filtered[0]?.id ?? null : slide
+    void setSearch({ view: next, slide: currentSlide }, { history: 'push' })
+  }
   const summary = summarize(inventory)
   const totalCount = formatCount(inventory.length)
   const itemCount = filtered.length === inventory.length
@@ -100,7 +115,7 @@ fragment
 
   main.layout-width.workspace
     if itemId !== null
-      ItemPage(item={selectedItem} currency={settings.currency} catalogHref={catalogHref} shared={sharedInventory !== undefined} onEdit={sharedInventory ? undefined : openEditor})
+      ItemPage(item={selectedItem} currency={settings.currency} catalogHref={itemHref(null)} onBack={(event: MouseEvent) => navigateItem(event, null)} shared={sharedInventory !== undefined} onEdit={sharedInventory ? undefined : openEditor})
     else
       fragment
         if sharedInventory
@@ -171,7 +186,7 @@ fragment
                   scope
                     setup const photo = materialPhoto(item)
                     li.stock-columns.stock-row
-                      a.item-cell.item-link(href={itemHref(item.id)} aria-label={item.name} draggable={false})
+                      a.item-cell.item-link(href={itemHref(item.id)} onClick={(event: MouseEvent) => navigateItem(event, item.id)} aria-label={item.name} draggable={false})
                         div.item-photo
                           if photo
                             img(src={photo} alt="" width={46} height={46})
@@ -206,7 +221,7 @@ fragment
                         button.icon-button.edit-button(type="button" aria-label={`Edit ${item.name}`} title={`Edit ${item.name}`} onClick={() => openEditor(item)})
                           Icon(name="edit" size={17})
           else
-            SwipeBrowser(key={`${query}:${category}`} items={filtered} currency={settings.currency} itemHref={itemHref} onEdit={sharedInventory ? undefined : openEditor})
+            SwipeBrowser(key={`${query}:${category}`} items={filtered} currency={settings.currency} slideId={slide} itemHref={itemHref} onItemNavigate={navigateItem} onSlideChange={(id: string) => { void setSearch({ slide: id }) }} onEdit={sharedInventory ? undefined : openEditor})
 
     div.save-status(role="status" aria-live="polite")
       if message

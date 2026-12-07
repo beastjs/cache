@@ -1,4 +1,4 @@
-import { useRef, useState } from 'octane'
+import { useEffect, useLayoutEffect, useRef } from 'octane'
 import { equipmentCategories } from '../shared/inventory-categories'
 import { Icon } from './lib/icons'
 import { formatCount, formatMoney, materialPhoto, type InventoryItem } from './inventory'
@@ -8,29 +8,115 @@ module
   interface SwipeBrowserProps {
     items: InventoryItem[]
     currency: WarehouseCurrency
+    slideId: string | null
     itemHref: (id: string) => string
+    onItemNavigate: (event: MouseEvent, id: string) => void
+    onSlideChange: (id: string) => void
     onEdit?: (item: InventoryItem) => void
   }
+  interface MouseDrag {
+    pointerId: number
+    startX: number
+    startLeft: number
+    active: boolean
+  }
 
-props { items, currency, itemHref, onEdit }: SwipeBrowserProps
+props { items, currency, slideId, itemHref, onItemNavigate, onSlideChange, onEdit }: SwipeBrowserProps
 
 setup
   const track = useRef<HTMLUListElement | null>(null)
-  const [position, setPosition] = useState(0)
-  const current = Math.min(position, items.length - 1)
+  const mouseDrag = useRef<MouseDrag | null>(null)
+  const suppressDragClick = useRef(false)
+  const current = Math.max(0, items.findIndex(item => item.id === slideId))
+  const currentId = items[current]?.id
 
-  const move = (offset: number, smooth = true) => {
+  useLayoutEffect(() => {
     const element = track.current
-    if (!element || !element.clientWidth) return
-    const index = Math.round(element.scrollLeft / element.clientWidth) + offset
+    if (!element?.clientWidth || mouseDrag.current?.active || Math.round(element.scrollLeft / element.clientWidth) === current) return
+    element.scrollTo({ left: current * element.clientWidth, behavior: 'instant' })
+  }, [current])
+  useEffect(() => {
+    if (currentId && currentId !== slideId) onSlideChange(currentId)
+  }, [currentId, slideId, onSlideChange])
+
+  const scrollToSlide = (element: HTMLUListElement, index: number, smooth = true) => {
     const next = Math.max(0, Math.min(index, items.length - 1))
     const behavior = smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant'
     element.scrollTo({ left: next * element.clientWidth, behavior })
   }
 
+  const move = (offset: number, smooth = true) => {
+    const element = track.current
+    if (!element?.clientWidth) return
+    scrollToSlide(element, Math.round(element.scrollLeft / element.clientWidth) + offset, smooth)
+  }
+
   const syncPosition = (event: Event) => {
     const element = event.currentTarget as HTMLUListElement
-    if (element.clientWidth) setPosition(Math.round(element.scrollLeft / element.clientWidth))
+    if (!element.clientWidth || mouseDrag.current?.active) return
+    const index = Math.round(element.scrollLeft / element.clientWidth)
+    const item = items[index]
+    if (item && index !== current) onSlideChange(item.id)
+  }
+
+  const startDrag = (event: PointerEvent) => {
+    suppressDragClick.current = false
+    if (event.pointerType !== 'mouse' || !event.isPrimary || event.button !== 0 || items.length < 2) return
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    if (event.target instanceof Element && event.target.closest('button')) return
+
+    const element = event.currentTarget as HTMLUListElement
+    mouseDrag.current = {
+      pointerId: event.pointerId, startX: event.clientX, startLeft: element.scrollLeft, active: false
+    }
+  }
+
+  const dragTrack = (event: PointerEvent) => {
+    const drag = mouseDrag.current
+    if (!drag || event.pointerId !== drag.pointerId) return
+    const distance = drag.startX - event.clientX
+    const element = event.currentTarget as HTMLUListElement
+    if (!drag.active) {
+      if (Math.abs(distance) < 6) return
+      drag.active = true
+      element.setPointerCapture(event.pointerId)
+      element.dataset.mouseDragging = ''
+    }
+    event.preventDefault()
+    element.scrollLeft = drag.startLeft + distance
+  }
+
+  const finishDrag = (event: PointerEvent) => {
+    const drag = mouseDrag.current
+    if (!drag || event.pointerId !== drag.pointerId) return
+    mouseDrag.current = null
+    if (!drag.active) return
+
+    suppressDragClick.current = true
+    const element = event.currentTarget as HTMLUListElement
+    const width = element.clientWidth
+    const distance = element.scrollLeft - drag.startLeft
+    const nearest = Math.round(element.scrollLeft / width)
+    const start = Math.round(drag.startLeft / width)
+    const swiped = event.type === 'pointerup' && Math.abs(distance) >= Math.min(72, width / 4)
+    const next = swiped && nearest === start ? start + Math.sign(distance) : nearest
+    delete element.dataset.mouseDragging
+    scrollToSlide(element, next)
+
+    // A drag can finish exactly on a card without emitting another scroll event.
+    const item = items[next]
+    if (next === nearest && item && item.id !== slideId) onSlideChange(item.id)
+  }
+
+  const cancelPendingDrag = (event: PointerEvent) => {
+    if (mouseDrag.current?.pointerId === event.pointerId && !mouseDrag.current.active) mouseDrag.current = null
+  }
+
+  const preventDragClick = (event: MouseEvent) => {
+    if (!suppressDragClick.current || event.detail === 0) return
+    suppressDragClick.current = false
+    event.preventDefault()
+    event.stopPropagation()
   }
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -43,14 +129,14 @@ setup
 section.swipe-browser(aria-label="Swipe through stock items")
   div.swipe-navigation
     if items.length > 1
-      p(aria-hidden={true}) Swipe or use the arrows
+      p(aria-hidden={true}) Swipe, drag, or use the arrows
     div.swipe-controls
       button.icon-button(type="button" aria-label="Previous item" disabled={current === 0} onClick={() => move(-1)})
         Icon(name="chevron-left" size={19})
       output.swipe-index(aria-live="polite") #{current + 1} / #{items.length}
       button.icon-button(type="button" aria-label="Next item" disabled={current === items.length - 1} onClick={() => move(1)})
         Icon(name="chevron-right" size={19})
-  ul.swipe-track(ref={track} aria-label="Items. Use the left and right arrow keys to browse." role="list" tabIndex={0} onScroll={syncPosition} onKeyDown={onKeyDown})
+  ul.swipe-track(ref={track} aria-label="Items. Use the left and right arrow keys to browse." role="list" tabIndex={0} onScroll={syncPosition} onKeyDown={onKeyDown} onPointerDown={startDrag} onPointerMove={dragTrack} onPointerUp={finishDrag} onPointerCancel={finishDrag} onLostPointerCapture={finishDrag} onPointerLeave={cancelPendingDrag} onClickCapture={preventDragClick})
     each item, index in items key item.id
       scope
         setup const photo = materialPhoto(item)
@@ -62,9 +148,10 @@ section.swipe-browser(aria-label="Swipe through stock items")
             else
               Icon(name="box" size={68})
           div.slide-content
-            p.slide-meta #{item.sku} · #{item.category}
+            p.slide-meta #{item.sku}
+              span · #{item.category}
             h3
-              a.item-link(href={itemHref(item.id)} draggable={false}) #{item.name}
+              a.item-link(href={itemHref(item.id)} onClick={(event: MouseEvent) => onItemNavigate(event, item.id)} draggable={false}) #{item.name}
             if item.description
               p.slide-spec #{item.description}
             dl.slide-details

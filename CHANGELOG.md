@@ -17,3 +17,5 @@ All notable changes to `cache` will be recorded here.
 - Open stock item detail pages from List and Swipe, including in shared inventory.
 - Added a footer switch for light and dark mode that remembers the browser's preference.
 - Added an optional Condition field beside Quantity in the item editor and displayed saved conditions on item pages.
+- Stockroom URLs remember the List or Swipe view, current slide, and open item.
+- Swipe view supports dragging cards with a mouse.

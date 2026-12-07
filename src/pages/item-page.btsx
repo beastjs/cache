@@ -9,11 +9,12 @@ module
     item: InventoryItem | undefined
     currency: WarehouseCurrency
     catalogHref: string
+    onBack: (event: MouseEvent) => void
     shared: boolean
     onEdit?: (item: InventoryItem) => void
   }
 
-props { item, currency, catalogHref, shared, onEdit }: ItemPageProps
+props { item, currency, catalogHref, onBack, shared, onEdit }: ItemPageProps
 
 setup
   const photo = item && materialPhoto(item)
@@ -25,7 +26,7 @@ setup
   }, [item?.name])
 
 section.item-page(aria-labelledby="item-title")
-  a.button.secondary(href={catalogHref})
+  a.button.secondary(href={catalogHref} onClick={onBack})
     Icon(name="chevron-left" size={16})
     | #{shared ? 'Back to shared inventory' : 'Back to inventory'}
   if item
