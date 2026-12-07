@@ -323,7 +323,7 @@ button:disabled {
 }
 
 .view-switch button {
-  min-width: 64px;
+  min-width: 48px;
   min-height: 32px;
   padding-inline: 9px;
   line-height: 1;
@@ -392,7 +392,8 @@ button:disabled {
   font-family: var(--mono);
   letter-spacing: -0.025em;
 }
-.item-mobile-meta {
+.item-mobile-meta,
+.item-mobile-sku {
   display: none;
 }
 

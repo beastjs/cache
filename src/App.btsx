@@ -48,9 +48,9 @@ fragment
   header.topbar
     div.layout-width.topbar-inner
       div.brand
-        span.brand-mark
-          Icon(name="box" size={20})
-        span Stockroom
+        // span.brand-mark
+          // Icon(name="box" size={20})
+        span Warehouse
       button.button.primary.add-button(type="button" onClick={() => openEditor(null)})
         Icon(name="plus" className='size-4')
         | Add item
@@ -135,7 +135,7 @@ fragment
                   span.item-category
                     span.visually-hidden Category
                     | #{item.category}
-                  div.stock-number.number
+                  div.stock-number.number.item-mobile-sku
                     span.number-label SKU
                     span #{item.sku}
                   div.stock-number.number
@@ -154,7 +154,6 @@ fragment
 
       footer.catalog-footer
         p(aria-live="polite") #{filtered.length === items.length ? `${formatCount(items.length)} items` : `${formatCount(filtered.length)} of ${formatCount(items.length)} items`}
-        p Prices in PHP
     div.save-status(role="status" aria-live="polite")
       if message
         fragment
