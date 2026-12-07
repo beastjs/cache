@@ -54,9 +54,7 @@ import { Button } from "@octanejs/base-ui/button";
 
 ## Optional tools
 
-Start the development server with `STOCKROOM_DEVTOOLS=1 bun run dev` to enable the Beast overlays.
-
-- Beast Devtools: press **Alt+Shift+D** while the dev server runs. Octane profiling is enabled only in development.
+- Beast DevTools: click the **Beast** button or press **Alt+Shift+D** while the dev server runs. Octane profiling is enabled only in development.
 - Beast Page Builder: press **⌘B / Ctrl+B** while the dev server runs. Creating routes requires a TanStack router and an app shell with an Outlet; this starter does not create those automatically.
 - Beast UI: `bun run beast-ui add button` copies editable components into `src/components/ui`. Tailwind CSS v4 and the `@/*` alias are already configured.
 - Beast icons: import `{ Icon }` from `@/lib/icons`. Add SVGs to `src/lib/icons/svg`, then run `bun run icons:build`. Check generated output with `bun run icons:check`.

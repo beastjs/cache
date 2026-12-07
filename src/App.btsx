@@ -51,19 +51,19 @@ fragment
         span.brand-mark
           Icon(name="box" size={20})
         span Stockroom
-      p.storage-status
-        Icon(name="hard-drive" size={15})
-        span Local inventory
-
-  main.layout-width.workspace
-    header.page-heading
-      div
-        h1 Inventory
-        p Stock levels and pricing for your fabrication warehouse.
       button.button.primary.add-button(type="button" onClick={() => openEditor(null)})
-        Icon(name="plus" size={19})
+        Icon(name="plus" className='size-4')
         | Add item
 
+  main.layout-width.workspace
+//     header.page-heading
+//       div
+//         h1 Inventory
+//         // p Stock levels and pricing for your fabrication warehouse.
+//       button.button.primary.add-button(type="button" onClick={() => openEditor(null)})
+//         Icon(name="plus" size={19})
+//         | Add item
+//
     dl.summary(aria-label="Inventory totals")
       div
         dt Stock items
@@ -85,10 +85,8 @@ fragment
           div.view-switch(role="group" aria-label="Browse view")
             button(type="button" aria-pressed={view === 'list'} onClick={() => setView('list')})
               Icon(name="list" size={17})
-              | List
             button(type="button" aria-pressed={view === 'swipe'} onClick={() => setView('swipe')})
               Icon(name="swipe" size={17})
-              | Swipe
         div.catalog-filters
           label.search-field
             Icon(name="search" size={15})
