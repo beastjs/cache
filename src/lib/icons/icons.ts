@@ -5,9 +5,19 @@ export const ICON_VIEWBOX = '0 0 24 24'
 
 export const icons = {
   'arrow-right': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 12h15m-5 5.657L19.657 12 14 6.343"/>',
+  box: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="m12 2.8 9 4.9v8.6l-9 4.9-9-4.9V7.7zM3 7.7l9 5 9-5m-9 5v8.5M7.5 5.3l9 4.9"/>',
+  check: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="m5 12 4 4L19 6"/>',
+  'chevron-down': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="m6 9 6 6 6-6"/>',
+  'chevron-left': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="m15 6-6 6 6 6"/>',
+  'chevron-right': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="m9 6 6 6-6 6"/>',
   close: '<path d="M13.46 12 19 17.54V19h-1.46L12 13.46 6.46 19H5v-1.46L10.54 12 5 6.46V5h1.46L12 10.54 17.54 5H19v1.46z"/>',
+  edit: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="m14 6 4 4M4.5 19.5l4.7-1 10-10a2.1 2.1 0 0 0-3-3l-10 10z"/>',
+  'hard-drive': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M4 13h16M4 13l1.5-6h13l1.5 6v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zm3 2.5h.02m3 0h.02"/>',
+  list: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
   menu: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 6h10M4 12h16M7 12h13M7 18h10"/>',
+  plus: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M5 12h14m-7-7v14"/>',
   search: '<path fill-rule="evenodd" d="M2.25 9.75a7.5 7.5 0 1 1 15 0 7.5 7.5 0 0 1-15 0M9.75 0a9.75 9.75 0 1 0 6.06 17.4l5.145 5.145.795.795 1.59-1.59-.795-.795L17.4 15.81A9.75 9.75 0 0 0 9.75 0" clip-rule="evenodd" shape-rendering="geometricprecision"/>',
+  swipe: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M8 5h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2m13 2v10M3 7v10"/>',
 }
 
 export type IconName = keyof typeof icons

@@ -1,0 +1,70 @@
+import { useRef, useState } from 'octane'
+import { Icon } from './lib/icons'
+import { formatCount, formatMoney, materialPhoto, type InventoryItem } from './inventory'
+
+props { items, onEdit }: { items: InventoryItem[]; onEdit: (item: InventoryItem) => void }
+
+setup
+  const track = useRef<HTMLUListElement | null>(null)
+  const [position, setPosition] = useState(0)
+  const current = Math.min(position, items.length - 1)
+
+  const move = (offset: number, smooth = true) => {
+    const element = track.current
+    if (!element || !element.clientWidth) return
+    const index = Math.round(element.scrollLeft / element.clientWidth) + offset
+    const next = Math.max(0, Math.min(index, items.length - 1))
+    const behavior = smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant'
+    element.scrollTo({ left: next * element.clientWidth, behavior })
+  }
+
+  const syncPosition = (event: Event) => {
+    const element = event.currentTarget as HTMLUListElement
+    if (element.clientWidth) setPosition(Math.round(element.scrollLeft / element.clientWidth))
+  }
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.currentTarget !== event.target) return
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    event.preventDefault()
+    move(event.key === 'ArrowLeft' ? -1 : 1, false)
+  }
+
+section.swipe-browser(aria-label="Swipe through stock items")
+  div.swipe-navigation
+    if items.length > 1
+      p(aria-hidden={true}) Swipe or use the arrows
+    div.swipe-controls
+      button.icon-button(type="button" aria-label="Previous item" disabled={current === 0} onClick={() => move(-1)})
+        Icon(name="chevron-left" size={19})
+      output.swipe-index(aria-live="polite") #{current + 1} / #{items.length}
+      button.icon-button(type="button" aria-label="Next item" disabled={current === items.length - 1} onClick={() => move(1)})
+        Icon(name="chevron-right" size={19})
+  ul.swipe-track(ref={track} aria-label="Items. Use the left and right arrow keys to browse." role="list" tabIndex={0} onScroll={syncPosition} onKeyDown={onKeyDown})
+    each item, index in items key item.id
+      scope
+        setup const photo = materialPhoto(item)
+        li.swipe-slide(inert={index !== current})
+          div.slide-photo
+            if photo
+              img(src={photo} alt="" draggable={false} loading={index === 0 ? 'eager' : 'lazy'})
+            else
+              Icon(name="box" size={68})
+          div.slide-content
+            p.slide-meta #{item.sku} · #{item.category}
+            h3 #{item.name}
+            if item.description
+              p.slide-spec #{item.description}
+            dl.slide-details
+              div
+                dt On hand
+                dd #{formatCount(item.quantity)}
+              div
+                dt Market / unit
+                dd #{formatMoney(item.marketCents)}
+              div
+                dt Sell / unit
+                dd #{formatMoney(item.sellCents)}
+            button.button.secondary(type="button" aria-label={`Edit ${item.name}`} onClick={() => onEdit(item)})
+              Icon(name="edit" size={16})
+              | Edit item

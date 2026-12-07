@@ -1,34 +1,162 @@
-import { useState } from 'octane'
+import { useEffect, useState } from 'octane'
+import { Icon } from './lib/icons'
+import ItemEditor from './ItemEditor.btsx'
+import SwipeBrowser from './SwipeBrowser.btsx'
+import { categories, filterItems, formatCount, formatMoney, loadInventory, materialPhoto, saveItem, storagePrefix, summarize, type Category, type InventoryItem } from './inventory'
 
-module
-  interface Props { docsUrl: string }
-
-props { docsUrl }: Props
 setup
-  const [count, setCount] = useState(0);
-  const links = [
-    { label: 'Documentation', href: docsUrl },
-    { label: 'Octane', href: 'https://octanejs.dev' },
-    { label: 'GitHub', href: 'https://github.com/beastjs/beast' },
-  ];
+  const [items, setItems] = useState(loadInventory)
+  const [query, setQuery] = useState('')
+  const [category, setCategory] = useState<Category | ''>('')
+  const [view, setView] = useState<'list' | 'swipe'>('list')
+  const [editor, setEditor] = useState<{ item: InventoryItem | null } | null>(null)
+  const [message, setMessage] = useState('')
 
-main.page
-  img.mark(src="/beast.svg" alt="Beast" width="28" height="28")
+  useEffect(() => {
+    const refresh = (event: StorageEvent) => {
+      if (event.key === null || event.key.startsWith(storagePrefix)) setItems(loadInventory())
+    }
+    window.addEventListener('storage', refresh)
+    return () => window.removeEventListener('storage', refresh)
+  }, [])
+  useEffect(() => {
+    if (!message) return
+    const timer = window.setTimeout(() => setMessage(''), 3500)
+    return () => window.clearTimeout(timer)
+  }, [message])
 
-  h1.title
-    span Build fast apps fast.
-    span.quiet Even faster with machines.
+  const filtered = filterItems(items, query, category)
+  const summary = summarize(items)
+  const clearFilters = () => {
+    setQuery('')
+    setCategory('')
+  }
+  const openEditor = (item: InventoryItem | null) => {
+    setMessage('')
+    setEditor({ item })
+  }
+  const submit = (form: FormData, item: InventoryItem | null) => {
+    const result = saveItem(form, item)
+    if ('error' in result) return result.error
+    setItems(result.items)
+    if (!item) clearFilters()
+    setMessage(item ? 'Item updated.' : 'Item added.')
+    return null
+  }
 
-  button.counter(type="button" onClick={() => setCount(count + 1)})
-    span Count
-    output(aria-live="polite") #{count}
+fragment
+  header.topbar
+    div.layout-width.topbar-inner
+      div.brand
+        span.brand-mark
+          Icon(name="box" size={20})
+        span Stockroom
+      p.storage-status
+        Icon(name="hard-drive" size={15})
+        span Local inventory
 
-  footer.foot
-    p.hint
-      code src/App.btsx
-      span Edit and save to reload.
-    nav.links(aria-label="Resources")
-      each link in links key link.label
-        a(href={link.href} target="_blank" rel="noopener noreferrer")
-          | #{link.label}
-          span(aria-hidden="true") ↗
+  main.layout-width.workspace
+    header.page-heading
+      div
+        h1 Inventory
+        p Stock levels and pricing for your fabrication warehouse.
+      button.button.primary.add-button(type="button" onClick={() => openEditor(null)})
+        Icon(name="plus" size={19})
+        | Add item
+
+    dl.summary(aria-label="Inventory totals")
+      div
+        dt Stock items
+        dd #{formatCount(items.length)}
+      div
+        dt Units on hand
+        dd #{formatCount(summary.units)}
+      div
+        dt Market value
+        dd(title="Total stock at current market prices") #{formatMoney(summary.market, false)}
+      div
+        dt Sell value
+        dd(title="Total stock at current sell prices") #{formatMoney(summary.sell, false)}
+
+    section.catalog(aria-labelledby="catalog-title")
+      header.catalog-toolbar
+        div.catalog-heading
+          h2#catalog-title Stock items
+          div.view-switch(role="group" aria-label="Browse view")
+            button(type="button" aria-pressed={view === 'list'} onClick={() => setView('list')})
+              Icon(name="list" size={17})
+              | List
+            button(type="button" aria-pressed={view === 'swipe'} onClick={() => setView('swipe')})
+              Icon(name="swipe" size={17})
+              | Swipe
+        div.catalog-filters
+          label.search-field
+            Icon(name="search" size={15})
+            input(type="search" placeholder="Search items…" aria-label="Search items or SKUs" value={query} onInput={(event: Event) => setQuery((event.target as HTMLInputElement).value)})
+          label.category-filter
+            select(aria-label="Filter by category" value={category} onChange={(event: Event) => setCategory((event.target as HTMLSelectElement).value as Category | '')})
+              option(value="") All categories
+              each option in categories key option
+                option(value={option}) #{option}
+            Icon(name="chevron-down" size={15})
+
+      if !filtered.length
+        div.empty-state
+          p No items match your filters.
+          button.button.secondary(type="button" onClick={clearFilters}) Clear filters
+      elseif view === 'list'
+        div.inventory-list
+          div.stock-columns.stock-labels(aria-hidden={true})
+            span Item
+            span SKU
+            span Category
+            span.number On hand
+            span.number Market / unit
+            span.number Sell / unit
+          ul.stock-list(role="list" aria-label="Inventory items")
+            each item in filtered key item.id
+              scope
+                setup const photo = materialPhoto(item)
+                li.stock-columns.stock-row
+                  div.item-cell
+                    div.item-photo
+                      if photo
+                        img(src={photo} alt="" width={46} height={46})
+                      else
+                        Icon(name="box" size={20})
+                    div.item-text
+                      h3 #{item.name}
+                      if item.description
+                        p.item-spec #{item.description}
+                      p.item-mobile-meta #{item.sku} · #{item.category}
+                  span.item-sku
+                    span.visually-hidden SKU
+                    | #{item.sku}
+                  span.item-category
+                    span.visually-hidden Category
+                    | #{item.category}
+                  div.stock-number.number
+                    span.number-label On hand
+                    span #{formatCount(item.quantity)}
+                  div.stock-number.number
+                    span.number-label Market / unit
+                    span #{formatMoney(item.marketCents)}
+                  div.stock-number.number
+                    span.number-label Sell / unit
+                    span #{formatMoney(item.sellCents)}
+                  button.icon-button.edit-button(type="button" aria-label={`Edit ${item.name}`} title={`Edit ${item.name}`} onClick={() => openEditor(item)})
+                    Icon(name="edit" size={17})
+      else
+        SwipeBrowser(key={`${query}:${category}`} items={filtered} onEdit={openEditor})
+
+      footer.catalog-footer
+        p(aria-live="polite") #{filtered.length === items.length ? `${formatCount(items.length)} items` : `${formatCount(filtered.length)} of ${formatCount(items.length)} items`}
+        p Prices in USD
+    div.save-status(role="status" aria-live="polite")
+      if message
+        fragment
+          Icon(name="check" size={16})
+          span #{message}
+
+  if editor
+    ItemEditor(item={editor.item} onSave={submit} onClose={() => setEditor(null)})

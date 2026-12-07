@@ -1,0 +1,67 @@
+import { useLayoutEffect, useRef, useState } from 'octane'
+import { Icon } from './lib/icons'
+import { categories, priceInputValue, type InventoryItem } from './inventory'
+
+module
+  interface EditorProps {
+    item: InventoryItem | null
+    onSave: (form: FormData, item: InventoryItem | null) => string | null
+    onClose: () => void
+  }
+
+props { item, onSave, onClose }: EditorProps
+
+setup
+  const dialog = useRef<HTMLDialogElement | null>(null)
+  const [error, setError] = useState('')
+  useLayoutEffect(() => {
+    dialog.current?.showModal()
+  }, [])
+
+  const submit = (event: SubmitEvent) => {
+    event.preventDefault()
+    const result = onSave(new FormData(event.currentTarget as HTMLFormElement), item)
+    if (result !== null) setError(result)
+    else dialog.current?.close()
+  }
+
+dialog.editor(ref={dialog} aria-labelledby="editor-title" onClose={onClose})
+  header.editor-heading
+    h2#editor-title #{item ? 'Edit item' : 'Add item'}
+    button.icon-button(type="button" aria-label="Close editor" onClick={() => dialog.current?.close()})
+      Icon(name="close" size={18})
+  form.editor-form(onSubmit={submit})
+    label.field
+      span Item name
+      input(name="name" type="text" required autofocus maxlength={100} placeholder="e.g. Mild Steel Sheet" defaultValue={item?.name})
+    div.field-pair
+      label.field
+        span SKU
+        input(name="sku" type="text" maxlength={40} placeholder="Auto-generated if blank" defaultValue={item?.sku})
+      label.field
+        span Category
+        select(name="category" defaultValue={item?.category ?? 'Other'})
+          each category in categories key category
+            option(value={category}) #{category}
+    label.field
+      span Specification (optional)
+      input(name="description" type="text" maxlength={120} placeholder="e.g. A36 · 4′ × 8′ × 1/4″" defaultValue={item?.description})
+    label.field
+      span Quantity on hand
+      input(name="quantity" type="number" inputmode="numeric" min="0" step="1" required placeholder="0" defaultValue={item?.quantity})
+    div.field-pair
+      label.field
+        span Market price / unit
+        span.money-field
+          span(aria-hidden={true}) $
+          input(name="market" type="number" inputmode="decimal" min="0" step="0.01" required placeholder="0.00" defaultValue={item ? priceInputValue(item.marketCents) : undefined})
+      label.field
+        span Sell price / unit
+        span.money-field
+          span(aria-hidden={true}) $
+          input(name="sell" type="number" inputmode="decimal" min="0" step="0.01" required placeholder="0.00" defaultValue={item ? priceInputValue(item.sellCents) : undefined})
+    if error
+      p.form-error(role="alert") #{error}
+    footer.editor-actions
+      button.button.secondary(type="button" onClick={() => dialog.current?.close()}) Cancel
+      button.button.primary(type="submit") #{item ? 'Save changes' : 'Add item'}

@@ -8,17 +8,14 @@ bun install
 bun run dev
 ```
 
-The starter is one quiet screen: a headline, a counter that shows component
-state, and links to the docs. It follows the system light/dark preference. The
-palette, type, and motion live in a few custom properties at the top of
-`src/style.css`.
+Stockroom includes a sample metal fabrication catalog. Add or edit items,
+quantities, and per-unit market and sell prices in USD. Use List to scan
+the catalog or Swipe to browse items one at a time.
 
-Edit `src/App.btsx` to get started. Declare typed props at the top of the BTSX
-file; the Beast bundler adapter compiles it into native TSRX and then lets Octane
-produce the browser module.
+Changes are saved in the current browser. The app follows the system light
+and dark preference.
 
-The starter pins the tested `octane@0.25.0` toolchain. Run the complete local
-verification before shipping:
+Run the type check and production build with:
 
 ```bash
 bun run check
@@ -56,6 +53,8 @@ import { Button } from "@octanejs/base-ui/button";
 ```
 
 ## Optional tools
+
+Start the development server with `STOCKROOM_DEVTOOLS=1 bun run dev` to enable the Beast overlays.
 
 - Beast Devtools: press **Alt+Shift+D** while the dev server runs. Octane profiling is enabled only in development.
 - Beast Page Builder: press **⌘B / Ctrl+B** while the dev server runs. Creating routes requires a TanStack router and an app shell with an Outlet; this starter does not create those automatically.
