@@ -123,16 +123,21 @@ fragment
                       else
                         Icon(name="box" size={20})
                     div.item-text
-                      h3 #{item.name}
+                      h3(className='flex items-center gap-2')
+                        span #{item.name}
+                        span.item-mobile-meta #{item.category}
                       if item.description
                         p.item-spec #{item.description}
-                      p.item-mobile-meta #{item.sku} · #{item.category}
+                      // p.item-spec #{item.sku}
                   span.item-sku
                     span.visually-hidden SKU
                     | #{item.sku}
                   span.item-category
                     span.visually-hidden Category
                     | #{item.category}
+                  div.stock-number.number
+                    span.number-label SKU
+                    span #{item.sku}
                   div.stock-number.number
                     span.number-label On hand
                     span #{formatCount(item.quantity)}
@@ -149,7 +154,7 @@ fragment
 
       footer.catalog-footer
         p(aria-live="polite") #{filtered.length === items.length ? `${formatCount(items.length)} items` : `${formatCount(filtered.length)} of ${formatCount(items.length)} items`}
-        p Prices in USD
+        p Prices in PHP
     div.save-status(role="status" aria-live="polite")
       if message
         fragment

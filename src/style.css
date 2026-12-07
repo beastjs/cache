@@ -42,6 +42,7 @@ button,
 input,
 select {
   font: inherit;
+  border-radius: 0;
 }
 button {
   curror: pointer;
@@ -95,7 +96,6 @@ button:disabled {
   height: 29px;
   display: grid;
   place-items: center;
-  border-radius: 6px;
   background: var(--foreground);
   color: var(--background);
 }
@@ -140,7 +140,6 @@ button:disabled {
   justify-content: center;
   gap: 7px;
   border: 1px solid transparent;
-  border-radius: 7px;
   transition:
     background-color 140ms var(--ease-out),
     color 140ms var(--ease-out),
@@ -267,7 +266,6 @@ button:disabled {
   background: var(--background);
   color: var(--muted);
   border: 1px solid var(--control-line);
-  border-radius: 7px;
 }
 
 .search-field {
@@ -322,13 +320,11 @@ button:disabled {
   padding: 3px;
   background: var(--surface);
   color: var(--muted);
-  border-radius: 8px;
 }
 
 .view-switch button {
   min-width: 64px;
   min-height: 32px;
-  border-radius: 5px;
   padding-inline: 9px;
   line-height: 1;
   font-size: 12px;
@@ -349,11 +345,15 @@ button:disabled {
   align-items: center;
   column-gap: clamp(8px, 1.4vw, 21px);
 }
+.stock-columns > span:nth-child(1) {
+  margin-left: 8px;
+}
 
 .stock-labels {
   min-height: 37px;
-  border-block: 1px solid var(--hairline);
   white-space: nowrap;
+  background: color-mix(in srgb, var(--hairline), transparent);
+  /*border-block: 1px solid var(--hairline);*/
 }
 
 .stock-row {
@@ -364,7 +364,7 @@ button:disabled {
 .item-cell {
   min-width: 0;
   display: flex;
-  align-items: center;
+  align-items: start;
   gap: 12px;
 }
 .item-text {
@@ -405,7 +405,6 @@ button:disabled {
   overflow: hidden;
   color: var(--muted);
   background: var(--surface);
-  border-radius: 5px;
 }
 
 .item-photo img,
@@ -420,7 +419,7 @@ button:disabled {
 }
 .stock-number {
   font-size: 13px;
-  overflow-wrap: anywhere;
+  overflow-wrap: nowrap;
 }
 .edit-button {
   justify-self: end;
@@ -457,7 +456,6 @@ button:disabled {
 
 .swipe-track:focus-visible {
   outline-offset: 3px;
-  border-radius: 3px;
 }
 
 .swipe-slide {
@@ -479,7 +477,6 @@ button:disabled {
   place-items: center;
   background: var(--surface);
   color: var(--muted);
-  border-radius: 7px;
   user-select: none;
 }
 
@@ -553,7 +550,6 @@ button:disabled {
   background: var(--background);
   color: var(--foreground);
   border: 1px solid var(--control-line);
-  border-radius: 12px;
 }
 
 .editor::backdrop {
@@ -601,7 +597,6 @@ body:has(.editor[open]) {
   min-height: 41px;
   padding: 0 10px;
   border: 1px solid var(--control-line);
-  border-radius: 6px;
   font-size: 14px;
   font-weight: 400;
   background: var(--background);
@@ -644,7 +639,6 @@ body:has(.editor[open]) {
   padding: 10px 13px;
   background: var(--foreground);
   color: var(--background);
-  border-radius: 7px;
   font-size: 13px;
 }
 
@@ -696,7 +690,8 @@ body:has(.editor[open]) {
     padding-inline: clamp(5px, 1.5vw, 12px) 3px;
   }
   .summary dt {
-    font-size: clamp(0.5625rem, 2.4vw, 0.625rem);
+    font-size: clamp(0.4625rem, 2vw, 0.625rem);
+    font-weight: 300;
     letter-spacing: 0.075em;
   }
 
@@ -720,7 +715,7 @@ body:has(.editor[open]) {
   }
   .view-switch button {
     min-height: 38px;
-    min-width: 64px;
+    min-width: 48px;
   }
 
   .stock-labels,
@@ -733,9 +728,9 @@ body:has(.editor[open]) {
   }
   .stock-row {
     position: relative;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 10px 8px;
-    padding-block: 13px 12px;
+    padding-block: 16px 12px;
   }
 
   .item-cell {
@@ -744,21 +739,22 @@ body:has(.editor[open]) {
   }
   .item-mobile-meta {
     display: block;
-    margin-top: 3px;
     color: var(--muted);
-    font: 11px var(--mono);
+    font: 10px var(--mono);
+    padding: 3px 5px;
+    background: color-mix(in srgb, var(--hairline), 45% transparent);
   }
   .item-spec {
     font-size: 11px;
   }
   .item-photo {
-    width: 45px;
-    height: 45px;
-    flex-basis: 45px;
+    width: 48px;
+    height: 48px;
+    flex-basis: 48px;
   }
   .edit-button {
     position: absolute;
-    top: 9px;
+    top: 10px;
     right: 0;
     width: 44px;
     height: 44px;
@@ -811,7 +807,6 @@ body:has(.editor[open]) {
     max-width: 100%;
     max-height: calc(100dvh - 16px);
     margin: auto 0 0;
-    border-radius: 12px 12px 0 0;
   }
   .editor-form {
     padding-bottom: max(20px, env(safe-area-inset-bottom));
