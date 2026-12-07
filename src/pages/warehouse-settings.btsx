@@ -1,0 +1,201 @@
+import type { User } from 'firebase/auth'
+import { useEffect, useState } from 'octane'
+import { loadInventory } from '@/inventory'
+import { getWarehouseSettings, inviteWarehouseViewer, listWarehouseViewers, publishWarehouse, revokeWarehouseViewer, saveWarehouseSettings } from '@/lib/convex/warehouse'
+import { isWarehouseSettings, loadWarehouseSettings, viewerEmail, warehouseCurrencies, warehouseViewerUrl } from '@/warehouse-settings'
+
+props { user }: { user: User }
+
+setup
+  const [settings, setSettings] = useState(loadWarehouseSettings)
+  const [settingsLoading, setSettingsLoading] = useState(true)
+  const [savingSettings, setSavingSettings] = useState(false)
+  const [viewers, setViewers] = useState<string[]>([])
+  const [shareId, setShareId] = useState<string | null>(null)
+  const [viewerAddress, setViewerAddress] = useState('')
+  const [busy, setBusy] = useState(true)
+  const [settingsMessage, setSettingsMessage] = useState('')
+  const [settingsError, setSettingsError] = useState('')
+  const [shareMessage, setShareMessage] = useState('')
+  const [shareError, setShareError] = useState('')
+  const link = shareId ? warehouseViewerUrl(shareId) : ''
+
+  useEffect(() => {
+    let active = true
+    getWarehouseSettings(user).then(saved => {
+      if (active && saved) setSettings(saved)
+    }).catch(() => {
+      if (active) setSettingsError('Could not load your saved warehouse settings. Check the connection and try again.')
+    }).finally(() => {
+      if (active) setSettingsLoading(false)
+    })
+    listWarehouseViewers(user).then(result => {
+      if (active) {
+        setViewers(result.viewers)
+        setShareId(result.shareId)
+      }
+    }).catch(() => {
+      if (active) setShareError('Could not load viewers. Check the connection and try again.')
+    }).finally(() => {
+      if (active) setBusy(false)
+    })
+    return () => { active = false }
+  }, [user.uid])
+
+  async function saveSettings(event: SubmitEvent) {
+    event.preventDefault()
+    if (savingSettings) return
+    setSettingsError('')
+    setSettingsMessage('')
+    const form = new FormData(event.currentTarget as HTMLFormElement)
+    const next = {
+      type: String(form.get('type') ?? '').trim(),
+      currency: form.get('currency'),
+      address: String(form.get('address') ?? '').trim()
+    }
+    if (!isWarehouseSettings(next)) {
+      setSettingsError('Enter a warehouse type and choose a currency.')
+      return
+    }
+    setSavingSettings(true)
+    try {
+      await saveWarehouseSettings(user, next)
+      setSettings(next)
+      setSettingsMessage('Warehouse settings saved.')
+    } catch {
+      setSettingsError('Could not save warehouse settings. Try again.')
+    } finally {
+      setSavingSettings(false)
+    }
+  }
+
+  async function changeSharing(action: () => Promise<void>, failure: string) {
+    if (busy) return
+    setBusy(true)
+    setShareError('')
+    setShareMessage('')
+    try {
+      await action()
+    } catch {
+      setShareError(failure)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function inviteViewer(event: SubmitEvent) {
+    event.preventDefault()
+    setShareMessage('')
+    const email = viewerEmail(viewerAddress)
+    if (!email || email === user.email?.toLowerCase()) {
+      setShareError('Enter a different viewer email address.')
+      return
+    }
+    if (viewers.includes(email)) {
+      setShareError('This email already has viewer access.')
+      return
+    }
+    void changeSharing(async () => {
+      const id = await inviteWarehouseViewer(user, email, loadInventory())
+      setShareId(id)
+      setViewers(existing => [...existing, email].sort())
+      setViewerAddress('')
+      setShareMessage(`Access granted to ${email}. Copy the link or open an email draft to share it.`)
+    }, 'Could not invite this viewer. Check the connection and try again.')
+  }
+
+  function removeViewer(email: string) {
+    void changeSharing(async () => {
+      await revokeWarehouseViewer(user, email)
+      setViewers(existing => existing.filter(viewer => viewer !== email))
+      setShareMessage(`Access removed for ${email}.`)
+    }, 'Could not remove viewer access. Try again.')
+  }
+
+  function publishUpdates() {
+    void changeSharing(async () => {
+      await publishWarehouse(user, loadInventory())
+      setShareMessage('Viewer inventory updated.')
+    }, 'Could not publish the inventory. Check the connection and try again.')
+  }
+
+  async function copyLink() {
+    setShareError('')
+    try {
+      await navigator.clipboard.writeText(link)
+      setShareMessage('Viewer link copied.')
+    } catch {
+      setShareError('Could not copy the link. Select it in the viewer link field to copy it manually.')
+    }
+  }
+
+  function emailInvite(email: string) {
+    const address = encodeURIComponent(email).replace('%40', '@')
+    const subject = encodeURIComponent('Stockroom viewer invitation')
+    const body = encodeURIComponent(`You’ve been invited to view a Stockroom inventory. Open ${link} and sign in with ${email}.`)
+    return `mailto:${address}?subject=${subject}&body=${body}`
+  }
+
+div.warehouse-settings
+  header.settings-heading
+    h1 Warehouse settings
+    a.button.secondary(href="?") Back to inventory
+
+  section.settings-section(aria-labelledby="warehouse-details-title")
+    h2#warehouse-details-title Warehouse details
+    if settingsLoading
+      p(role="status") Loading warehouse details…
+    else
+      form.settings-form(onSubmit={saveSettings})
+        div.field-pair
+          label.field
+            span Type of warehouse
+            input(name="type" required maxlength={80} defaultValue={settings.type} list="warehouse-types")
+            datalist#warehouse-types
+              option(value="General storage")
+              option(value="Raw materials")
+              option(value="Distribution")
+              option(value="Cold storage")
+              option(value="Fulfillment")
+          div.field
+            label(for="warehouse-currency") Currency
+            select#warehouse-currency(name="currency" defaultValue={settings.currency})
+              each entry in Object.entries(warehouseCurrencies) key entry[0]
+                option(value={entry[0]}) #{entry[0]} · #{entry[1]}
+        p.settings-hint Changing currency updates how prices are displayed. Enter new prices if you need to convert the amounts.
+        label.field
+          span Address (optional)
+          textarea(name="address" rows={3} maxlength={500} autocomplete="street-address" defaultValue={settings.address})
+        div.settings-form-actions
+          button.button.primary(type="submit" disabled={savingSettings}) #{savingSettings ? 'Saving…' : 'Save settings'}
+          p(role="status") #{settingsMessage}
+        if settingsError
+          p.form-error(role="alert") #{settingsError}
+
+  section.settings-section(aria-labelledby="viewer-access-title")
+    h2#viewer-access-title Viewer access
+    p.settings-hint Invited viewers sign in with their invited email to see a read-only copy of stock, prices, and warehouse details. Publish updates to refresh the shared copy.
+    form.settings-invite(onSubmit={inviteViewer})
+      label.field
+        span Viewer email
+        input(type="email" name="viewerEmail" required maxlength={254} autocomplete="off" value={viewerAddress} onInput={(event: Event) => setViewerAddress((event.target as HTMLInputElement).value)})
+      button.button.primary(type="submit" disabled={busy || settingsLoading || savingSettings}) Invite viewer
+    if link && viewers.length
+      fragment
+        div.settings-invite
+          label.field
+            span Viewer link
+            input(type="url" readonly value={link})
+          button.button.secondary(type="button" onClick={copyLink}) Copy link
+        ul.settings-viewers(aria-label="Invited viewers")
+          each email in viewers key email
+            li
+              span #{email}
+              div.settings-viewer-actions
+                a.button.secondary(href={emailInvite(email)} aria-label={`Email invitation to ${email}`}) Email invite
+                button.button.secondary(type="button" disabled={busy} aria-label={`Remove access for ${email}`} onClick={() => removeViewer(email)}) Remove
+        div.settings-form-actions
+          button.button.secondary(type="button" disabled={busy || savingSettings} onClick={publishUpdates}) Publish updates
+    p(role="status") #{shareMessage}
+    if shareError
+      p.form-error(role="alert") #{shareError}

@@ -9,11 +9,25 @@ bun run dev
 ```
 
 Stockroom includes a sample metal fabrication catalog. Add or edit items,
-quantities, and per-unit market and sell prices in USD. Use List to scan
+quantities, and per-unit market and sell prices. Use List to scan
 the catalog or Swipe to browse items one at a time.
 
-Changes are saved in the current browser. The app follows the system light
-and dark preference.
+Inventory edits are saved in the current browser. The app follows the system
+light and dark preference.
+
+Sign in and open **Settings** from the account popover to set the warehouse type,
+currency, and address for your account. Convex stores the settings, and the
+currency setting formats the stored amounts.
+
+Firebase handles Google sign-in. Set `FIREBASE_PROJECT_ID` on the Convex
+deployment to the same project ID as `PUBLIC_FIREBASE_PROJECT_ID` in the frontend.
+The frontend uses `CONVEX_URL` from `convex dev` for local development. Set
+`PUBLIC_CONVEX_URL` to the intended deployment URL when building for hosting.
+
+**Invite viewer** grants a verified email read-only access. Copy the viewer link
+or open an email draft to share it. The first invitation publishes a copy of the
+saved warehouse details and current inventory. Use **Publish updates** to refresh
+that copy and **Remove** to revoke a viewer's access.
 
 Run the type check and production build with:
 

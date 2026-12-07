@@ -1,3 +1,5 @@
+import type { WarehouseCurrency } from './warehouse-settings'
+
 export const categories = ['Sheet & plate', 'Tubing', 'Angle', 'Flat bar', 'Round bar', 'Other'] as const
 export type Category = typeof categories[number]
 
@@ -30,9 +32,20 @@ function priceParts(cents: number | bigint) {
   return { dollars: amount / 100n, fraction: String(amount % 100n).padStart(2, '0') }
 }
 
-export function formatMoney(cents: number | bigint, showCents = true) {
+const moneyFormatters = new Map<string, Intl.NumberFormat>()
+
+export function formatMoney(cents: number | bigint, showCents = true, currency: WarehouseCurrency = 'USD') {
   const { dollars, fraction } = priceParts(cents)
-  return `$${formatCount(dollars)}${showCents || fraction !== '00' ? '.' + fraction : ''}`
+  const digits = showCents || fraction !== '00' ? 2 : 0
+  const key = `${currency}:${digits}`
+  let formatter = moneyFormatters.get(key)
+  if (!formatter) {
+    formatter = new Intl.NumberFormat('en-US', {
+      style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits
+    })
+    moneyFormatters.set(key, formatter)
+  }
+  return formatter.formatToParts(dollars).map(part => part.type === 'fraction' ? fraction : part.value).join('')
 }
 
 export function priceInputValue(cents: number) {

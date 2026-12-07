@@ -1,0 +1,118 @@
+.warehouse-settings {
+  max-width: 700px;
+  padding-block: 22px 10px;
+  font-size: 13px;
+}
+
+.settings-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-bottom: 20px;
+}
+
+.settings-heading h1 {
+  font-size: clamp(1.45rem, 3.2vw, 2rem);
+  font-weight: 650;
+  letter-spacing: -0.05em;
+}
+
+.settings-section {
+  display: grid;
+  gap: 12px;
+  padding-block: 16px 21px;
+  border-top: 1px solid var(--hairline);
+}
+
+.settings-section h2 {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+.settings-form {
+  display: grid;
+  gap: 12px;
+}
+
+.settings-form textarea {
+  padding-block: 8px;
+  resize: vertical;
+}
+
+.settings-hint,
+.settings-section [role='status'],
+.shared-heading p {
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.settings-section [role='status']:empty {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.settings-form-actions,
+.settings-viewer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-invite {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.settings-invite .button {
+  min-height: 41px;
+}
+
+.settings-viewers li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding-block: 8px;
+  border-top: 1px solid var(--hairline);
+  overflow-wrap: anywhere;
+}
+
+.settings-viewers li:last-child {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.settings-viewer-actions .button {
+  min-height: 32px;
+  font-size: 12px;
+}
+
+.settings-section button:disabled {
+  opacity: 0.6;
+}
+
+.shared-heading {
+  margin-block: 16px 10px;
+}
+
+.shared-address {
+  margin-top: 4px;
+  white-space: pre-line;
+}
+
+@media (max-width: 480px) {
+  .warehouse-settings .field-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .warehouse-settings .field :is(input, select, textarea) {
+    font-size: 16px;
+  }
+}

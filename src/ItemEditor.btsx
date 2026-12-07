@@ -1,15 +1,17 @@
 import { useLayoutEffect, useRef, useState } from 'octane'
 import { Icon } from './lib/icons'
 import { categories, priceInputValue, type InventoryItem } from './inventory'
+import type { WarehouseCurrency } from './warehouse-settings'
 
 module
   interface EditorProps {
     item: InventoryItem | null
+    currency: WarehouseCurrency
     onSave: (form: FormData, item: InventoryItem | null) => string | null
     onClose: () => void
   }
 
-props { item, onSave, onClose }: EditorProps
+props { item, currency, onSave, onClose }: EditorProps
 
 setup
   const dialog = useRef<HTMLDialogElement | null>(null)
@@ -51,15 +53,11 @@ dialog.editor(ref={dialog} aria-labelledby="editor-title" onClose={onClose})
       input(name="quantity" type="number" inputmode="numeric" min="0" step="1" required placeholder="0" defaultValue={item?.quantity})
     div.field-pair
       label.field
-        span Market price / unit
-        span.money-field
-          span(aria-hidden={true}) $
-          input(name="market" type="number" inputmode="decimal" min="0" step="0.01" required placeholder="0.00" defaultValue={item ? priceInputValue(item.marketCents) : undefined})
+        span Market price / unit (#{currency})
+        input(name="market" type="number" inputmode="decimal" min="0" step="0.01" required placeholder="0.00" defaultValue={item ? priceInputValue(item.marketCents) : undefined})
       label.field
-        span Sell price / unit
-        span.money-field
-          span(aria-hidden={true}) $
-          input(name="sell" type="number" inputmode="decimal" min="0" step="0.01" required placeholder="0.00" defaultValue={item ? priceInputValue(item.sellCents) : undefined})
+        span Sell price / unit (#{currency})
+        input(name="sell" type="number" inputmode="decimal" min="0" step="0.01" required placeholder="0.00" defaultValue={item ? priceInputValue(item.sellCents) : undefined})
     if error
       p.form-error(role="alert") #{error}
     footer.editor-actions

@@ -1,8 +1,9 @@
 import { createRoot } from 'octane'
-import App from './App.btsx'
+import Stockroom from './Stockroom.btsx'
 import './style.css'
+import './styles/warehouse-settings.css'
 
 const container = document.getElementById('app')
 if (container === null) throw new Error('Missing #app container.')
 
-createRoot(container).render(App)
+createRoot(container).render(Stockroom)

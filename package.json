@@ -19,6 +19,7 @@
     "@octanejs/base-ui": "0.1.83",
     "beast-tsrx": "0.29.0",
     "clsx": "^2.1.1",
+    "convex": "^1.51.1",
     "firebase": "^13.4.0",
     "firebase-admin": "^14.5.1",
     "octane": "0.29.0",

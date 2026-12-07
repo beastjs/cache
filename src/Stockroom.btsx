@@ -1,0 +1,75 @@
+import type { User } from 'firebase/auth'
+import { useEffect, useState } from 'octane'
+import App from './App.btsx'
+import Auth from './components/Auth.btsx'
+import { getWarehouseSettings, readSharedWarehouse, type SharedWarehouse } from './lib/convex/warehouse'
+import { useFirebaseUser } from './lib/firebase/auth'
+import WarehouseSettings from './pages/warehouse-settings.btsx'
+import type { WarehouseSettings as Settings } from './warehouse-settings'
+
+setup
+  const params = new URLSearchParams(window.location.search)
+  const shareId = params.get('viewer')
+  const isSettings = shareId === null && params.get('page') === 'settings'
+  const { user, isLoading } = useFirebaseUser()
+  const checkingSession = isLoading && !user
+  const [viewer, setViewer] = useState<{ account: User; data: SharedWarehouse | null; error?: string } | null>(null)
+  const [accountSettings, setAccountSettings] = useState<{ account: User; data: Settings | null } | null>(null)
+
+  useEffect(() => {
+    if (shareId !== null || !user || isSettings) return
+    let active = true
+    getWarehouseSettings(user).then(data => {
+      if (active) setAccountSettings({ account: user, data })
+    }).catch(() => {
+      if (active) setAccountSettings(null)
+    })
+    return () => { active = false }
+  }, [shareId, user, isSettings])
+
+  useEffect(() => {
+    if (shareId === null || !user) return
+    let active = true
+    if (!shareId || shareId.length > 128 || shareId.includes('/')) {
+      setViewer({ account: user, data: null, error: 'This viewer link is invalid.' })
+      return
+    }
+    readSharedWarehouse(user, shareId).then(data => {
+      const error = data ? undefined : 'This account does not have viewer access. Sign in with the email that was invited.'
+      if (active) setViewer({ account: user, data, error })
+    }).catch(() => {
+      if (active) setViewer({ account: user, data: null, error: 'Could not load the shared inventory. Check the connection and try again.' })
+    })
+    return () => { active = false }
+  }, [shareId, user])
+
+  const currentViewer = viewer?.account === user ? viewer : null
+  const currentSettings = accountSettings?.account === user ? accountSettings.data : null
+
+if currentViewer?.data
+  App(user={user} checkingSession={checkingSession} sharedInventory={currentViewer.data})
+elseif shareId === null && !isSettings
+  App(user={user} checkingSession={checkingSession} accountSettings={currentSettings})
+else
+  fragment
+    header.topbar
+      div.layout-width.topbar-inner
+        a.brand(href="?") Stockroom
+        div.topbar-actions
+          Auth(user={user} checkingSession={checkingSession})
+    main.layout-width.workspace
+      if isSettings && user
+        WarehouseSettings(key={user.uid} user={user})
+      else
+        div.warehouse-settings
+          header.settings-heading
+            h1 #{isSettings ? 'Warehouse settings' : 'Shared inventory'}
+            a.button.secondary(href="?") Back to inventory
+          if checkingSession
+            p(role="status") Checking session…
+          elseif !user
+            p #{isSettings ? 'Sign in to manage warehouse settings.' : 'Sign in with the email that was invited.'}
+          elseif currentViewer?.error
+            p.form-error(role="alert") #{currentViewer.error}
+          else
+            p(role="status") Loading shared inventory…

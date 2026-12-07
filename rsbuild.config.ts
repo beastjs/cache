@@ -6,7 +6,14 @@ import { beastDevtools } from "@beastjs/devtools/rsbuild";
 import { beastPageBuilder } from "@beastjs/page-builder/rsbuild";
 
 export default defineConfig({
-  source: { entry: { index: "./src/main.ts" } },
+  source: {
+    entry: { index: "./src/main.ts" },
+    define: {
+      "import.meta.env.PUBLIC_CONVEX_URL": JSON.stringify(
+        process.env.PUBLIC_CONVEX_URL || process.env.CONVEX_URL || ""
+      ),
+    },
+  },
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

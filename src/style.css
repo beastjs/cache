@@ -45,7 +45,7 @@ select {
   border-radius: 0;
 }
 button {
-  curror: pointer;
+  cursor: pointer;
   letter-spacing: -0.02em;
 }
 button:disabled {
@@ -83,14 +83,11 @@ button:disabled {
   gap: 6px 10px;
   padding-block: 4px;
 }
-.topbar-actions,
-.auth-actions {
+.topbar-actions {
   display: flex;
   align-items: center;
   min-width: 0;
   gap: 8px;
-}
-.topbar-actions {
   margin-inline-start: auto;
 }
 .auth-control {
@@ -102,10 +99,7 @@ button:disabled {
 .auth-identity {
   max-width: min(18vw, 13rem);
   overflow: hidden;
-  color: var(--muted);
-  font-size: 13px;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .auth-button,
 .topbar-actions > .add-button {
@@ -123,6 +117,48 @@ button:disabled {
   color: var(--problem);
   font-size: 12px;
   text-align: end;
+}
+.auth-positioner {
+  z-index: 2;
+}
+.auth-popover {
+  width: min(15rem, var(--available-width, calc(100vw - 24px)));
+  border: 1px solid var(--control-line);
+  background: var(--background);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 15%);
+}
+.auth-account {
+  display: grid;
+  gap: 3px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.auth-account-title {
+  font-size: 13px;
+  font-weight: 650;
+}
+.auth-account-email {
+  color: var(--muted);
+  font-size: 12px;
+}
+.auth-popover-actions {
+  display: grid;
+  gap: 5px;
+  padding: 5px;
+  border-top: 1px solid var(--hairline);
+}
+.auth-popover .auth-action {
+  justify-content: flex-start;
+  padding-inline: 8px;
+  border-color: transparent;
+}
+.auth-action[aria-disabled='true'] {
+  cursor: default;
+  color: var(--muted);
+}
+.auth-popover .auth-error {
+  padding-inline: 8px;
+  text-align: start;
 }
 
 .brand {
@@ -214,17 +250,17 @@ button:disabled {
 .icon-button:disabled {
   opacity: 0.32;
 }
-.button:active,
+.button:active:not(:disabled),
 .icon-button:active:not(:disabled),
 .view-switch button:active {
   transform: scale(0.97);
 }
 
-@media (hover: hover) {
-  .primary:hover {
+@media (hover: hover) and (pointer: fine) {
+  .primary:hover:not(:disabled) {
     background: color-mix(in srgb, var(--foreground) 83%, var(--background));
   }
-  .secondary:hover,
+  .secondary:hover:not(:disabled),
   .icon-button:hover:not(:disabled) {
     background: var(--surface);
     color: var(--foreground);
@@ -266,7 +302,7 @@ button:disabled {
 
 .summary dd {
   margin-top: 9px;
-  font-size: clamp(0.75rem, 0.2rem + 2.75vw, 2.375rem);
+  font-size: clamp(0.75rem, 0.2rem + 2.25vw, 2.375rem);
   line-height: 1;
   font-weight: 350;
   letter-spacing: -0.055em;
@@ -403,6 +439,9 @@ button:disabled {
   min-height: 61px;
   border-bottom: 1px solid var(--hairline);
   padding-block: 7px;
+}
+.stock-row:has(.edit-button:focus-visible) {
+  background: var(--subtle);
 }
 .item-cell {
   min-width: 0;
@@ -594,6 +633,7 @@ button:disabled {
   background: var(--background);
   color: var(--foreground);
   border: 1px solid var(--control-line);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 18%);
 }
 
 .editor::backdrop {
@@ -635,7 +675,8 @@ body:has(.editor[open]) {
 }
 
 .field input,
-.field select {
+.field select,
+.field textarea {
   width: 100%;
   min-width: 0;
   min-height: 41px;
@@ -649,19 +690,6 @@ body:has(.editor[open]) {
 .field input::placeholder {
   color: var(--muted);
   opacity: 1;
-}
-.money-field {
-  position: relative;
-}
-.money-field > span {
-  position: absolute;
-  left: 11px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--muted);
-}
-.money-field input {
-  padding-left: 25px;
 }
 .editor-actions {
   display: flex;
@@ -718,7 +746,8 @@ body:has(.editor[open]) {
     margin-top: 9px;
   }
   .add-button,
-  .auth-button {
+  .auth-button,
+  .auth-action {
     min-height: 44px;
     padding-inline: 10px;
   }
@@ -878,6 +907,12 @@ body:has(.editor[open]) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .button:active:not(:disabled),
+  .icon-button:active:not(:disabled),
+  .view-switch button:active {
+    transform: none;
+  }
+
   *,
   *::before,
   *::after {
