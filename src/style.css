@@ -76,10 +76,53 @@ button:disabled {
   border-bottom: 1px solid var(--hairline);
 }
 .topbar-inner {
-  height: 58px;
+  min-height: 58px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding-block: 4px;
+}
+.topbar-actions,
+.auth-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  min-width: 0;
+  gap: 8px;
+}
+.topbar-actions {
+  margin-inline-start: auto;
+}
+.auth-control {
+  display: grid;
+  justify-items: end;
+  min-width: 0;
+  gap: 4px;
+}
+.auth-identity {
+  max-width: min(18vw, 13rem);
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.auth-button,
+.topbar-actions > .add-button {
+  flex: none;
+}
+.auth-button {
+  cursor: pointer;
+}
+.auth-button:disabled {
+  color: var(--muted);
+  transform: none;
+}
+.auth-error {
+  max-width: 18rem;
+  color: var(--problem);
+  font-size: 12px;
+  text-align: end;
 }
 
 .brand {
@@ -252,7 +295,7 @@ button:disabled {
   justify-content: space-between;
 }
 .catalog-heading h2 {
-  font-size: 21px;
+  font-size: 18px;
   line-height: 1.15;
   font-weight: 600;
   letter-spacing: -0.035em;
@@ -323,8 +366,8 @@ button:disabled {
 }
 
 .view-switch button {
-  min-width: 48px;
-  min-height: 32px;
+  min-width: 40px;
+  min-height: 28px;
   padding-inline: 9px;
   line-height: 1;
   font-size: 12px;
@@ -661,7 +704,7 @@ body:has(.editor[open]) {
     width: calc(100% - 36px);
   }
   .topbar-inner {
-    height: 53px;
+    min-height: 53px;
   }
   .workspace {
     padding-top: 0px;
@@ -674,8 +717,8 @@ body:has(.editor[open]) {
     max-width: 330px;
     margin-top: 9px;
   }
-  .add-button {
-    margin-top: 2px;
+  .add-button,
+  .auth-button {
     min-height: 44px;
     padding-inline: 10px;
   }
@@ -704,7 +747,7 @@ body:has(.editor[open]) {
     margin-top: 25px;
   }
   .catalog-heading h2 {
-    font-size: 24px;
+    font-size: 20px;
   }
   .catalog-toolbar {
     gap: 11px;
@@ -819,7 +862,7 @@ body:has(.editor[open]) {
   .field select,
   .search-field input,
   .category-filter select {
-    font-size: 16px;
+    font-size: 14px;
   }
   .search-field input::placeholder,
   .category-filter select {

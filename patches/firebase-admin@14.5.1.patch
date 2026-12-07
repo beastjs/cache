@@ -1,0 +1,28 @@
+diff --git a/lib/app/credential-internal.js b/lib/app/credential-internal.js
+index 5dfa22ccae026d5888f4ec04a41035f8b9a727b6..9c61901822a30dec95a1ac7ac7dfc17a553fae3f 100644
+--- a/lib/app/credential-internal.js
++++ b/lib/app/credential-internal.js
+@@ -128,6 +128,23 @@ class ServiceAccountCredential {
+         if (this.googleAuth) {
+             return this.googleAuth;
+         }
++        const keyFile = this.serviceAccountPathOrObject;
++        if (typeof keyFile === 'object') {
++            // cert() has already validated this as a service account.
++            const client = new google_auth_library_1.JWT({
++                email: this.clientEmail,
++                key: this.privateKey,
++                keyId: keyFile.private_key_id,
++                projectId: this.projectId,
++                quotaProjectId: keyFile.quota_project_id,
++                universeDomain: keyFile.universe_domain || undefined,
++                scopes: SCOPES,
++                transporterOptions: { agent: this.httpAgent },
++            });
++            this.authClient = client;
++            this.googleAuth = new google_auth_library_1.GoogleAuth({ scopes: SCOPES, authClient: client });
++            return this.googleAuth;
++        }
+         const { auth, client } = populateGoogleAuth(this.serviceAccountPathOrObject, this.httpAgent);
+         this.googleAuth = auth;
+         this.authClient = client;

@@ -10,14 +10,19 @@
     "typecheck": "tsrx-tsc --noEmit",
     "check": "bun run typecheck && bun run build",
     "icons:build": "bun scripts/build-icons.ts --svg src/lib/icons/svg --out src/lib/icons/icons.ts",
-    "icons:check": "bun scripts/build-icons.ts --svg src/lib/icons/svg --out src/lib/icons/icons.ts --check"
+    "icons:check": "bun scripts/build-icons.ts --svg src/lib/icons/svg --out src/lib/icons/icons.ts --check",
+    "fb:claims": "bun run scripts/firebase/seed-claims.ts",
+    "fb:claims:check": "bun run scripts/firebase/check-claims.ts",
+    "fb:check": "bunx @beastjs/auth --check"
   },
   "dependencies": {
+    "@octanejs/base-ui": "0.1.83",
     "beast-tsrx": "0.29.0",
     "clsx": "^2.1.1",
+    "firebase": "^13.4.0",
+    "firebase-admin": "^14.5.1",
     "octane": "0.29.0",
-    "tailwind-merge": "^3.6.0",
-    "@octanejs/base-ui": "0.1.83"
+    "tailwind-merge": "^3.6.0"
   },
   "devDependencies": {
     "@beastjs/cli": "0.4.1",
@@ -32,5 +37,8 @@
     "svgo": "^4.1.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3"
+  },
+  "patchedDependencies": {
+    "firebase-admin@14.5.1": "patches/firebase-admin@14.5.1.patch"
   }
 }

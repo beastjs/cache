@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'octane'
 import { Icon } from './lib/icons'
+import Auth from './components/Auth.btsx'
 import ItemEditor from './ItemEditor.btsx'
 import SwipeBrowser from './SwipeBrowser.btsx'
 import { categories, filterItems, formatCount, formatMoney, loadInventory, materialPhoto, saveItem, storagePrefix, summarize, type Category, type InventoryItem } from './inventory'
@@ -51,9 +52,11 @@ fragment
         // span.brand-mark
           // Icon(name="box" size={20})
         span Warehouse
-      button.button.primary.add-button(type="button" onClick={() => openEditor(null)})
-        Icon(name="plus" className='size-4')
-        | Add item
+      div.topbar-actions
+        Auth
+        button.button.primary.add-button(type="button" onClick={() => openEditor(null)})
+          Icon(name="plus" className='size-4')
+          | Add item
 
   main.layout-width.workspace
 //     header.page-heading
