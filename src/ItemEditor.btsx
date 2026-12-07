@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'octane'
+import { itemConditions } from '../shared/item-conditions'
 import { Icon } from './lib/icons'
 import { categories, priceInputValue, type InventoryItem } from './inventory'
 import type { WarehouseCurrency } from './warehouse-settings'
@@ -48,9 +49,16 @@ dialog.editor(ref={dialog} aria-labelledby="editor-title" onClose={onClose})
     label.field
       span Specification (optional)
       input(name="description" type="text" maxlength={120} placeholder="e.g. A36 · 4′ × 8′ × 1/4″" defaultValue={item?.description})
-    label.field
-      span Quantity on hand
-      input(name="quantity" type="number" inputmode="numeric" min="0" step="1" required placeholder="0" defaultValue={item?.quantity})
+    div.field-pair
+      label.field
+        span Quantity on hand
+        input(name="quantity" type="number" inputmode="numeric" min="0" step="1" required placeholder="0" defaultValue={item?.quantity})
+      label.field
+        span Condition
+        select(name="condition" defaultValue={item?.condition ?? ''})
+          option(value="") Not specified
+          each condition in itemConditions key condition
+            option(value={condition}) #{condition}
     div.field-pair
       label.field
         span Market price / unit (#{currency})

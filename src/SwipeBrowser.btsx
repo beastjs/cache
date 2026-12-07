@@ -1,9 +1,18 @@
 import { useRef, useState } from 'octane'
+import { equipmentCategories } from '../shared/inventory-categories'
 import { Icon } from './lib/icons'
 import { formatCount, formatMoney, materialPhoto, type InventoryItem } from './inventory'
 import type { WarehouseCurrency } from './warehouse-settings'
 
-props { items, currency, onEdit }: { items: InventoryItem[]; currency: WarehouseCurrency; onEdit?: (item: InventoryItem) => void }
+module
+  interface SwipeBrowserProps {
+    items: InventoryItem[]
+    currency: WarehouseCurrency
+    itemHref: (id: string) => string
+    onEdit?: (item: InventoryItem) => void
+  }
+
+props { items, currency, itemHref, onEdit }: SwipeBrowserProps
 
 setup
   const track = useRef<HTMLUListElement | null>(null)
@@ -45,15 +54,17 @@ section.swipe-browser(aria-label="Swipe through stock items")
     each item, index in items key item.id
       scope
         setup const photo = materialPhoto(item)
+        setup const equipment = equipmentCategories.some(category => category === item.category)
         li.swipe-slide(inert={index !== current})
           div.slide-photo
             if photo
-              img(src={photo} alt="" draggable={false} loading={index === 0 ? 'eager' : 'lazy'})
+              img(src={photo} class={equipment ? 'equipment-photo' : undefined} alt="" draggable={false} loading={index === 0 ? 'eager' : 'lazy'})
             else
               Icon(name="box" size={68})
           div.slide-content
             p.slide-meta #{item.sku} · #{item.category}
-            h3 #{item.name}
+            h3
+              a.item-link(href={itemHref(item.id)} draggable={false}) #{item.name}
             if item.description
               p.slide-spec #{item.description}
             dl.slide-details
@@ -67,6 +78,6 @@ section.swipe-browser(aria-label="Swipe through stock items")
                 dt Sell / unit
                 dd #{formatMoney(item.sellCents, true, currency)}
             if onEdit
-              button.button.secondary(type="button" aria-label={`Edit ${item.name}`} onClick={() => onEdit(item)})
+              button.button.secondary.item-edit(type="button" aria-label={`Edit ${item.name}`} onClick={() => onEdit(item)})
                 Icon(name="edit" size={16})
                 | Edit item

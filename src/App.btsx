@@ -2,13 +2,25 @@ import type { User } from 'firebase/auth'
 import { useEffect, useState } from 'octane'
 import { Icon } from './lib/icons'
 import Auth from './components/Auth.btsx'
+import StockroomFooter from './components/StockroomFooter.btsx'
 import ItemEditor from './ItemEditor.btsx'
 import SwipeBrowser from './SwipeBrowser.btsx'
+import ItemPage from './pages/item-page.btsx'
 import { categories, filterItems, formatCount, formatMoney, loadInventory, materialPhoto, saveItem, storagePrefix, summarize, type Category, type InventoryItem } from './inventory'
 import type { SharedWarehouse } from './lib/convex/warehouse'
 import { loadWarehouseSettings, warehouseSettingsStorageKey, type WarehouseSettings } from './warehouse-settings'
 
-props { user, checkingSession, sharedInventory, accountSettings }: { user: User | null; checkingSession: boolean; sharedInventory?: SharedWarehouse; accountSettings?: WarehouseSettings | null }
+module
+  interface AppProps {
+    user: User | null
+    checkingSession: boolean
+    shareId: string | null
+    itemId: string | null
+    sharedInventory?: SharedWarehouse
+    accountSettings?: WarehouseSettings | null
+  }
+
+props { user, checkingSession, shareId, itemId, sharedInventory, accountSettings }: AppProps
 
 setup
   const [items, setItems] = useState(loadInventory)
@@ -40,8 +52,21 @@ setup
 
   const inventory = sharedInventory?.items ?? items
   const settings = sharedInventory?.settings ?? accountSettings ?? localSettings
+  const selectedItem = inventory.find(item => item.id === itemId)
+  const catalogParams = new URLSearchParams()
+  if (shareId !== null) catalogParams.set('viewer', shareId)
+  const catalogHref = `?${catalogParams}`
+  const itemHref = (id: string) => {
+    const params = new URLSearchParams(catalogParams)
+    params.set('item', id)
+    return `?${params}`
+  }
   const filtered = filterItems(inventory, query, category)
   const summary = summarize(inventory)
+  const totalCount = formatCount(inventory.length)
+  const itemCount = filtered.length === inventory.length
+    ? `${totalCount} items`
+    : `${formatCount(filtered.length)} of ${totalCount} items`
   const clearFilters = () => {
     setQuery('')
     setCategory('')
@@ -68,124 +93,128 @@ fragment
         span Stockroom
       div.topbar-actions
         Auth(user={user} checkingSession={checkingSession})
-        if !sharedInventory
+        if !sharedInventory && itemId === null
           button.button.primary.add-button(type="button" onClick={() => openEditor(null)})
             Icon(name="plus" className='size-4')
             | Add item
 
   main.layout-width.workspace
-    if sharedInventory
-      header.settings-heading.shared-heading
-        div
-          h1 Shared inventory
-          p #{settings.type} · #{settings.currency} · Read only
-          if settings.address
-            p.shared-address #{settings.address}
-        a.button.secondary(href="?") Back to inventory
-//     header.page-heading
-//       div
-//         h1 Inventory
-//         // p Stock levels and pricing for your fabrication warehouse.
-//       button.button.primary.add-button(type="button" onClick={() => openEditor(null)})
-//         Icon(name="plus" size={19})
-//         | Add item
-//
-    dl.summary(aria-label="Inventory totals")
-      div
-        dt Stock items
-        dd #{formatCount(inventory.length)}
-      div
-        dt Units on hand
-        dd #{formatCount(summary.units)}
-      div
-        dt Market value
-        dd(title="Total stock at current market prices") #{formatMoney(summary.market, false, settings.currency)}
-      div
-        dt Sell value
-        dd(title="Total stock at current sell prices") #{formatMoney(summary.sell, false, settings.currency)}
+    if itemId !== null
+      ItemPage(item={selectedItem} currency={settings.currency} catalogHref={catalogHref} shared={sharedInventory !== undefined} onEdit={sharedInventory ? undefined : openEditor})
+    else
+      fragment
+        if sharedInventory
+          header.settings-heading.shared-heading
+            div
+              h1 Shared inventory
+              p #{settings.type} · #{settings.currency} · Read only
+              if settings.address
+                p.shared-address #{settings.address}
+            a.button.secondary(href="?") Back to inventory
+    //     header.page-heading
+    //       div
+    //         h1 Inventory
+    //         // p Stock levels and pricing for your fabrication warehouse.
+    //       button.button.primary.add-button(type="button" onClick={() => openEditor(null)})
+    //         Icon(name="plus" size={19})
+    //         | Add item
+    //
+        dl.summary(aria-label="Inventory totals")
+          div
+            dt Stock items
+            dd #{totalCount}
+          div
+            dt Units on hand
+            dd #{formatCount(summary.units)}
+          div
+            dt Market value
+            dd(title="Total stock at current market prices") #{formatMoney(summary.market, false, settings.currency)}
+          div
+            dt Sell value
+            dd(title="Total stock at current sell prices") #{formatMoney(summary.sell, false, settings.currency)}
 
-    section.catalog(aria-labelledby="catalog-title")
-      header.catalog-toolbar
-        div.catalog-heading
-          h2#catalog-title Items
-          div.view-switch(role="group" aria-label="Browse view")
-            button(type="button" aria-label="List" aria-pressed={view === 'list'} onClick={() => setView('list')})
-              Icon(name="list" size={17})
-            button(type="button" aria-label="Swipe" aria-pressed={view === 'swipe'} onClick={() => setView('swipe')})
-              Icon(name="swipe" size={17})
-        div.catalog-filters
-          label.search-field
-            Icon(name="search" size={15})
-            input(type="search" placeholder="Search items…" aria-label="Search items or SKUs" value={query} onInput={(event: Event) => setQuery((event.target as HTMLInputElement).value)})
-          label.category-filter
-            select(aria-label="Filter by category" value={category} onChange={(event: Event) => setCategory((event.target as HTMLSelectElement).value as Category | '')})
-              option(value="") All categories
-              each option in categories key option
-                option(value={option}) #{option}
-            Icon(name="chevron-down" size={15})
+        section.catalog(aria-labelledby="catalog-title")
+          header.catalog-toolbar
+            div.catalog-heading
+              h2#catalog-title Items
+              div.view-switch(role="group" aria-label="Browse view")
+                button(type="button" aria-label="List" aria-pressed={view === 'list'} onClick={() => setView('list')})
+                  Icon(name="list" size={17})
+                button(type="button" aria-label="Swipe" aria-pressed={view === 'swipe'} onClick={() => setView('swipe')})
+                  Icon(name="swipe" size={17})
+            div.catalog-filters
+              label.search-field
+                Icon(name="search" size={15})
+                input(type="search" placeholder="Search items…" aria-label="Search items or SKUs" value={query} onInput={(event: Event) => setQuery((event.target as HTMLInputElement).value)})
+              label.category-filter
+                select(aria-label="Filter by category" value={category} onChange={(event: Event) => setCategory((event.target as HTMLSelectElement).value as Category | '')})
+                  option(value="") All categories
+                  each option in categories key option
+                    option(value={option}) #{option}
+                Icon(name="chevron-down" size={15})
 
-      if !filtered.length
-        div.empty-state
-          p No items match your filters.
-          button.button.secondary(type="button" onClick={clearFilters}) Clear filters
-      elseif view === 'list'
-        div.inventory-list
-          div.stock-columns.stock-labels(aria-hidden={true})
-            span Item
-            span SKU
-            span Category
-            span.number On hand
-            span.number Market / unit
-            span.number Sell / unit
-          ul.stock-list(role="list" aria-label="Inventory items")
-            each item in filtered key item.id
-              scope
-                setup const photo = materialPhoto(item)
-                li.stock-columns.stock-row
-                  div.item-cell
-                    div.item-photo
-                      if photo
-                        img(src={photo} alt="" width={46} height={46})
-                      else
-                        Icon(name="box" size={20})
-                    div.item-text
-                      h3(className='flex items-center gap-2')
-                        span #{item.name}
-                        span.item-mobile-meta #{item.category}
-                      if item.description
-                        p.item-spec #{item.description}
-                      // p.item-spec #{item.sku}
-                  span.item-sku
-                    span.visually-hidden SKU
-                    | #{item.sku}
-                  span.item-category
-                    span.visually-hidden Category
-                    | #{item.category}
-                  div.stock-number.number.item-mobile-sku
-                    span.number-label SKU
-                    span #{item.sku}
-                  div.stock-number.number
-                    span.number-label On hand
-                    span #{formatCount(item.quantity)}
-                  div.stock-number.number
-                    span.number-label Market / unit
-                    span #{formatMoney(item.marketCents, true, settings.currency)}
-                  div.stock-number.number
-                    span.number-label Sell / unit
-                    span #{formatMoney(item.sellCents, true, settings.currency)}
-                  if !sharedInventory
-                    button.icon-button.edit-button(type="button" aria-label={`Edit ${item.name}`} title={`Edit ${item.name}`} onClick={() => openEditor(item)})
-                      Icon(name="edit" size={17})
-      else
-        SwipeBrowser(key={`${query}:${category}`} items={filtered} currency={settings.currency} onEdit={sharedInventory ? undefined : openEditor})
+          if !filtered.length
+            div.empty-state
+              p No items match your filters.
+              button.button.secondary(type="button" onClick={clearFilters}) Clear filters
+          elseif view === 'list'
+            div.inventory-list
+              div.stock-columns.stock-labels(aria-hidden={true})
+                span Item
+                span SKU
+                span Category
+                span.number On hand
+                span.number Market / unit
+                span.number Sell / unit
+              ul.stock-list(role="list" aria-label="Inventory items")
+                each item in filtered key item.id
+                  scope
+                    setup const photo = materialPhoto(item)
+                    li.stock-columns.stock-row
+                      a.item-cell.item-link(href={itemHref(item.id)} aria-label={item.name} draggable={false})
+                        div.item-photo
+                          if photo
+                            img(src={photo} alt="" width={46} height={46})
+                          else
+                            Icon(name="box" size={20})
+                        div.item-text
+                          h3(className='flex items-center gap-2')
+                            span #{item.name}
+                            span.item-mobile-meta #{item.category}
+                          if item.description
+                            p.item-spec #{item.description}
+                          // p.item-spec #{item.sku}
+                      span.item-sku
+                        span.visually-hidden SKU
+                        | #{item.sku}
+                      span.item-category
+                        span.visually-hidden Category
+                        | #{item.category}
+                      div.stock-number.number.item-mobile-sku
+                        span.number-label SKU
+                        span #{item.sku}
+                      div.stock-number.number
+                        span.number-label On hand
+                        span #{formatCount(item.quantity)}
+                      div.stock-number.number
+                        span.number-label Market / unit
+                        span #{formatMoney(item.marketCents, false, settings.currency)}
+                      div.stock-number.number
+                        span.number-label Sell / unit
+                        span #{formatMoney(item.sellCents, false, settings.currency)}
+                      if !sharedInventory
+                        button.icon-button.edit-button(type="button" aria-label={`Edit ${item.name}`} title={`Edit ${item.name}`} onClick={() => openEditor(item)})
+                          Icon(name="edit" size={17})
+          else
+            SwipeBrowser(key={`${query}:${category}`} items={filtered} currency={settings.currency} itemHref={itemHref} onEdit={sharedInventory ? undefined : openEditor})
 
-      footer.catalog-footer
-        p(aria-live="polite") #{filtered.length === inventory.length ? `${formatCount(inventory.length)} items` : `${formatCount(filtered.length)} of ${formatCount(inventory.length)} items`}
     div.save-status(role="status" aria-live="polite")
       if message
         fragment
           Icon(name="check" size={16})
           span #{message}
+
+  StockroomFooter(itemCount={itemId === null ? itemCount : undefined})
 
   if editor
     ItemEditor(item={editor.item} currency={settings.currency} onSave={submit} onClose={() => setEditor(null)})

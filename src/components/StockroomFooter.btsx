@@ -1,0 +1,71 @@
+import { useEffect, useState } from 'octane'
+
+module
+  const storageKey = 'stockroom.theme'
+  const systemDark = '(prefers-color-scheme: dark)'
+
+  function isDarkMode() {
+    return document.documentElement.dataset.theme === 'dark'
+  }
+
+props { itemCount }: { itemCount?: string }
+
+setup
+  const [darkMode, setDarkMode] = useState(isDarkMode)
+
+  const syncTheme = () => {
+    const root = document.documentElement
+    root.dataset.theme = root.dataset.themeOverride ?? (window.matchMedia(systemDark).matches ? 'dark' : 'light')
+    setDarkMode(isDarkMode())
+  }
+
+  const applyTheme = (theme: string | null) => {
+    const root = document.documentElement
+    if (theme === 'light' || theme === 'dark') root.dataset.themeOverride = theme
+    else delete root.dataset.themeOverride
+    syncTheme()
+  }
+
+  useEffect(() => {
+    const system = window.matchMedia(systemDark)
+    const syncStorage = (event: StorageEvent) => {
+      if (event.storageArea === window.localStorage && (event.key === storageKey || event.key === null)) {
+        applyTheme(event.newValue)
+      }
+    }
+    const restoreTheme = (event: PageTransitionEvent) => {
+      if (!event.persisted) return
+      try {
+        applyTheme(localStorage.getItem(storageKey))
+      } catch {
+        syncTheme()
+      }
+    }
+
+    syncTheme()
+    system.addEventListener('change', syncTheme)
+    window.addEventListener('storage', syncStorage)
+    window.addEventListener('pageshow', restoreTheme)
+    return () => {
+      system.removeEventListener('change', syncTheme)
+      window.removeEventListener('storage', syncStorage)
+      window.removeEventListener('pageshow', restoreTheme)
+    }
+  }, [])
+
+  const toggleTheme = () => {
+    const theme = isDarkMode() ? 'light' : 'dark'
+    applyTheme(theme)
+    try {
+      localStorage.setItem(storageKey, theme)
+    } catch {
+      // The switch still works on the current page when storage is unavailable.
+    }
+  }
+
+footer.layout-width.stockroom-footer
+  if itemCount
+    p(aria-live="polite") #{itemCount}
+  button.theme-toggle(type="button" role="switch" aria-checked={darkMode} onClick={toggleTheme})
+    | Dark mode
+    span.theme-track(aria-hidden={true})

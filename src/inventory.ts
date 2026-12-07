@@ -1,7 +1,8 @@
+import { categories, type Category } from '../shared/inventory-categories'
+import { itemConditions, type ItemCondition } from '../shared/item-conditions'
 import type { WarehouseCurrency } from './warehouse-settings'
 
-export const categories = ['Sheet & plate', 'Tubing', 'Angle', 'Flat bar', 'Round bar', 'Other'] as const
-export type Category = typeof categories[number]
+export { categories, type Category }
 
 export interface InventoryItem {
   id: string
@@ -10,6 +11,7 @@ export interface InventoryItem {
   category: Category
   description: string
   quantity: number
+  condition?: ItemCondition | null
   marketCents: number
   sellCents: number
   createdAt: number
@@ -22,6 +24,13 @@ const seed: InventoryItem[] = [
   { id: 'stainless-flat-bar', name: 'Stainless Flat Bar', sku: 'SS-FB-304', category: 'Flat bar', description: '304 · 2″ × 1/4″ × 12′', quantity: 28, marketCents: 5450, sellCents: 7600, createdAt: 0 },
   { id: 'steel-round-bar', name: 'Steel Round Bar', sku: 'ST-RB-075', category: 'Round bar', description: '1018 · Ø 3/4″ × 12′', quantity: 112, marketCents: 1675, sellCents: 2350, createdAt: 0 },
   { id: 'aluminum-plate', name: 'Aluminum Plate', sku: 'AL-PL-606', category: 'Sheet & plate', description: '6061-T6 · 2′ × 4′ × 1/2″', quantity: 16, marketCents: 16800, sellCents: 22800, createdAt: 0 },
+  { id: 'floor-drill-press', name: 'Floor Drill Press', sku: 'EQ-DP-17', category: 'Drill presses', description: '17″ swing · Variable speed', quantity: 2, marketCents: 119000, sellCents: 149000, createdAt: 0 },
+  { id: 'vertical-knee-mill', name: 'Vertical Knee Mill', sku: 'EQ-ML-42', category: 'Milling machines', description: '9″ × 42″ table · R8 spindle', quantity: 1, marketCents: 680000, sellCents: 840000, createdAt: 0 },
+  { id: 'engine-lathe', name: 'Engine Lathe', sku: 'EQ-LT-40', category: 'Lathes', description: '14″ swing · 40″ between centers', quantity: 1, marketCents: 720000, sellCents: 895000, createdAt: 0 },
+  { id: 'mig-welder', name: 'MIG Welder', sku: 'EQ-MG-200', category: 'Welding machines', description: '200 A · MIG and flux-core', quantity: 3, marketCents: 79000, sellCents: 99500, createdAt: 0 },
+  { id: 'horizontal-band-saw', name: 'Horizontal Band Saw', sku: 'EQ-BS-712', category: 'Saws', description: '7″ × 12″ cutting capacity', quantity: 2, marketCents: 134000, sellCents: 169000, createdAt: 0 },
+  { id: 'bench-grinder', name: 'Bench Grinder', sku: 'EQ-BG-08', category: 'Grinders', description: '8″ wheels · Adjustable tool rests', quantity: 4, marketCents: 17500, sellCents: 22500, createdAt: 0 },
+  { id: 'hydraulic-press-brake', name: 'Hydraulic Press Brake', sku: 'EQ-PB-40', category: 'Press brakes', description: '40 ton · 4′ bending length', quantity: 1, marketCents: 1220000, sellCents: 1490000, createdAt: 0 },
 ]
 
 export const storagePrefix = 'stockroom.inventory.v1.'
@@ -54,9 +63,9 @@ export function priceInputValue(cents: number) {
 }
 
 export function materialPhoto(item: InventoryItem) {
-  return seed.some(sample => sample.id === item.id && sample.category === item.category)
-    ? `/materials/${item.id}.webp`
-    : undefined
+  const itemSample = seed.find(sample => sample.id === item.id && sample.category === item.category)
+  const photoSample = itemSample ?? seed.find(sample => sample.category === item.category)
+  return photoSample ? `/materials/${photoSample.id}.webp` : undefined
 }
 
 export function summarize(items: InventoryItem[]) {
@@ -82,6 +91,10 @@ function isCategory(value: unknown): value is Category {
   return categories.some(category => category === value)
 }
 
+function isItemCondition(value: unknown): value is ItemCondition {
+  return itemConditions.some(condition => condition === value)
+}
+
 function isNonnegativeInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 }
@@ -95,6 +108,7 @@ function isInventoryItem(value: unknown): value is InventoryItem {
     && isCategory(item.category)
     && typeof item.description === 'string'
     && isNonnegativeInteger(item.quantity)
+    && (item.condition === undefined || item.condition === null || isItemCondition(item.condition))
     && isNonnegativeInteger(item.marketCents)
     && isNonnegativeInteger(item.sellCents)
     && isNonnegativeInteger(item.createdAt)
@@ -135,17 +149,22 @@ export function saveItem(form: FormData, original: InventoryItem | null): SaveRe
   const marketCents = readCents(field('market'))
   const sellCents = readCents(field('sell'))
   const category = field('category')
+  const condition = field('condition') || undefined
   if (!name) return { error: 'Enter an item name.' }
   if (!/^\d+$/.test(quantityText) || !isNonnegativeInteger(quantity)) return { error: 'Enter a whole number for the quantity.' }
   if (marketCents === null || sellCents === null) return { error: 'Enter both prices with up to two decimal places.' }
   if (!isCategory(category)) return { error: 'Choose a category.' }
+  if (condition !== undefined && !isItemCondition(condition)) return { error: 'Choose a valid item condition.' }
 
   const id = original?.id ?? Array.from(crypto.getRandomValues(new Uint32Array(4)), word => word.toString(16).padStart(8, '0')).join('')
   const sku = field('sku').toUpperCase() || original?.sku || `STK-${id.slice(0, 8).toUpperCase()}`
   const items = loadInventory()
   if (items.some(item => item.id !== id && item.sku.toUpperCase() === sku)) return { error: 'That SKU already belongs to another item.' }
 
-  const item = { id, name, sku, quantity, marketCents, sellCents, category, description: field('description'), createdAt: original?.createdAt ?? Date.now() }
+  const item: InventoryItem = {
+    id, name, sku, quantity, condition, marketCents, sellCents, category,
+    description: field('description'), createdAt: original?.createdAt ?? Date.now()
+  }
   try {
     localStorage.setItem(storagePrefix + id, JSON.stringify(item))
   } catch {

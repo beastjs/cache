@@ -12,8 +12,9 @@ Stockroom includes a sample metal fabrication catalog. Add or edit items,
 quantities, and per-unit market and sell prices. Use List to scan
 the catalog or Swipe to browse items one at a time.
 
-Inventory edits are saved in the current browser. The app follows the system
-light and dark preference.
+Inventory edits are saved in the current browser. The app follows your system
+theme until you use the **Dark mode** switch in the footer. Stockroom remembers
+your choice in the current browser.
 
 Sign in and open **Settings** from the account popover to set the warehouse type,
 currency, and address for your account. Convex stores the settings, and the

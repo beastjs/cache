@@ -1,0 +1,68 @@
+import { useEffect } from 'octane'
+import { equipmentCategories } from '../../shared/inventory-categories'
+import { Icon } from '../lib/icons'
+import { formatCount, formatMoney, materialPhoto, type InventoryItem } from '../inventory'
+import type { WarehouseCurrency } from '../warehouse-settings'
+
+module
+  interface ItemPageProps {
+    item: InventoryItem | undefined
+    currency: WarehouseCurrency
+    catalogHref: string
+    shared: boolean
+    onEdit?: (item: InventoryItem) => void
+  }
+
+props { item, currency, catalogHref, shared, onEdit }: ItemPageProps
+
+setup
+  const photo = item && materialPhoto(item)
+  const equipment = equipmentCategories.some(category => category === item?.category)
+  useEffect(() => {
+    const title = document.title
+    document.title = `${item?.name ?? 'Item not found'} · Stockroom`
+    return () => { document.title = title }
+  }, [item?.name])
+
+section.item-page(aria-labelledby="item-title")
+  a.button.secondary(href={catalogHref})
+    Icon(name="chevron-left" size={16})
+    | #{shared ? 'Back to shared inventory' : 'Back to inventory'}
+  if item
+    fragment
+      header.page-heading.item-page-heading
+        div
+          h1#item-title #{item.name}
+          p #{item.sku} · #{item.category}
+      div.item-page-layout
+        div.slide-photo.item-page-photo
+          if photo
+            img(src={photo} class={equipment ? 'equipment-photo' : undefined} alt="")
+          else
+            Icon(name="box" size={68})
+        div
+          if item.description
+            p.item-page-spec #{item.description}
+          dl.slide-details
+            div
+              dt On hand
+              dd #{formatCount(item.quantity)}
+            div
+              dt Market / unit
+              dd #{formatMoney(item.marketCents, false, currency)}
+            div
+              dt Sell / unit
+              dd #{formatMoney(item.sellCents, false, currency)}
+          if item.condition
+            dl.item-page-condition
+              dt Condition
+              dd #{item.condition}
+          if onEdit
+            button.button.secondary(type="button" aria-label={`Edit ${item.name}`} onClick={() => onEdit(item)})
+              Icon(name="edit" size={16})
+              | Edit item
+  else
+    header.page-heading.item-page-heading
+      div
+        h1#item-title Item not found
+        p This item is unavailable in this inventory.

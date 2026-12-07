@@ -1,24 +1,14 @@
 import { ConvexError, v, type Infer } from 'convex/values'
 import type { Id } from './_generated/dataModel'
 import { mutation, query, type MutationCtx, type QueryCtx } from './_generated/server'
-import { inventoryItem, warehouseSettings } from './warehouseValidators'
+import { defaultSettings, ownedWarehouse, requireIdentity } from './warehouseAccess'
+import { hasValidStockItemFields, inventoryItem, warehouseSettings } from './warehouseValidators'
 
 type Settings = Infer<typeof warehouseSettings>
 type Item = Infer<typeof inventoryItem>
 
-const defaultSettings: Settings = { type: 'General storage', currency: 'USD', address: '' }
 const maxPublishedItems = 1000
 const maxViewers = 1000
-
-async function requireIdentity(ctx: QueryCtx | MutationCtx) {
-  const identity = await ctx.auth.getUserIdentity()
-  if (!identity) throw new ConvexError('Sign in to manage your warehouse.')
-  return identity
-}
-
-function ownedWarehouse(ctx: QueryCtx | MutationCtx, owner: string) {
-  return ctx.db.query('warehouses').withIndex('by_owner', q => q.eq('owner', owner)).unique()
-}
 
 function warehouseViewers(ctx: QueryCtx | MutationCtx, warehouseId: Id<'warehouses'>) {
   return ctx.db.query('warehouseViewers')
@@ -52,10 +42,8 @@ function validateInventory(items: Item[]) {
   for (const item of items) {
     const sku = item.sku.trim().toUpperCase()
     if (!item.id.trim() || item.id.length > 128 || ids.has(item.id)
-      || !item.name.trim() || item.name.length > 100 || !sku || item.sku.length > 40 || skus.has(sku)
-      || item.description.length > 120
-      || ![item.quantity, item.marketCents, item.sellCents, item.createdAt]
-        .every(value => Number.isSafeInteger(value) && value >= 0)) {
+      || !hasValidStockItemFields(item) || skus.has(sku)
+      || !Number.isSafeInteger(item.createdAt) || item.createdAt < 0) {
       throw new ConvexError('The inventory contains an invalid item.')
     }
     ids.add(item.id)

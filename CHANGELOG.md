@@ -11,3 +11,9 @@ All notable changes to `cache` will be recorded here.
 - Refined button feedback, labeled the browse controls for screen readers, and added depth to the item editor.
 - Moved the signed-in account details and Sign out action into a toolbar popover.
 - Added Convex-backed warehouse settings for type, currency, and address, plus email-based viewer access to a published inventory copy.
+- Added a Convex stock item table with paginated queries and owner-only create, update, and remove operations.
+- Added seven metal fabrication equipment categories and illustrated sample items to the stockroom catalog.
+- Items added to the catalog show a default image for their category in List and Swipe.
+- Open stock item detail pages from List and Swipe, including in shared inventory.
+- Added a footer switch for light and dark mode that remembers the browser's preference.
+- Added an optional Condition field beside Quantity in the item editor and displayed saved conditions on item pages.

@@ -8,6 +8,8 @@
  * @module
  */
 
+import type * as stockItems from "../stockItems.js";
+import type * as warehouseAccess from "../warehouseAccess.js";
 import type * as warehouseValidators from "../warehouseValidators.js";
 import type * as warehouses from "../warehouses.js";
 
@@ -18,6 +20,8 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  stockItems: typeof stockItems;
+  warehouseAccess: typeof warehouseAccess;
   warehouseValidators: typeof warehouseValidators;
   warehouses: typeof warehouses;
 }>;
