@@ -19,7 +19,7 @@ setup
   const pathname = useLocation({ select: location => location.pathname })
   const overview = pathname === '/overview'
   const title = overview ? 'Overview' : pathname === '/settings' ? 'Settings' : 'Inventory'
-  const requested = useLocation({ select: location => location.search.warehouse })
+  const requested = useLocation({ select: ({ search }): string | null => search.warehouse ?? null })
   const [warehouses, setWarehouses] = useState<DashboardWarehouse[]>([main])
   const [attempt, setAttempt] = useState(0)
   const [loading, setLoading] = useState(true)

@@ -13,7 +13,7 @@ module
   const SharedInventory = lazyRouteComponent(() => import('./App.btsx'))
 
 setup
-  const shareId = useLocation({ select: location => location.search.viewer ?? null })
+  const shareId = useLocation({ select: ({ search }): string | null => search.viewer ?? null })
   const isSettings = useLocation({ select: location => location.pathname === '/settings' }) && shareId === null
   const { user, isLoading } = useFirebaseUser()
   const checkingSession = isLoading && !user
