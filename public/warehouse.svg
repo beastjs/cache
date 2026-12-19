@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 560" fill="none" stroke="#262624" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.1">
+  <defs>
+    <!-- The warehouse floor and all horizontal edges share a 2:1 projection. -->
+    <pattern id="grid" width="80" height="40" patternUnits="userSpaceOnUse">
+      <path d="M0 0L80 40M80 0L0 40" stroke="#c6c6c2" stroke-width=".8"/>
+    </pattern>
+    <radialGradient id="fade">
+      <stop offset=".24" stop-color="white"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="floor">
+      <ellipse cx="314" cy="411" rx="343" ry="168" fill="url(#fade)" stroke="none"/>
+    </mask>
+    <pattern id="slots" width="6" height="9" patternUnits="userSpaceOnUse">
+      <path d="M3 1v2" stroke-width="1.5"/>
+    </pattern>
+    <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path d="M0 4l4-4" stroke="#878783" stroke-width=".65"/>
+    </pattern>
+    <g id="barcode" stroke="none">
+      <rect width="21" height="13" fill="#fff" stroke="#555" stroke-width=".45"/>
+      <path d="M2 2v6m2-6v6m1-6v6m2-6v6m3-6v6m2-6v6m2-6v6m1-6v6m3-6v6M2 10h6m2 0h4" stroke="#181818" stroke-width=".85"/>
+    </g>
+    <!-- Cartons are drawn from the back left corner of their footprint. -->
+    <g id="box">
+      <path d="M0 0v-60l70-35 70 35v60L70 35Z" fill="var(--lid,#fff)"/>
+      <path d="M0 0v-60l70 35v60Z" fill="var(--side,#dededb)"/>
+      <path d="M70 35v-60l70-35V0Z" fill="var(--face,#f8f8f6)"/>
+      <path d="M29-45.5l70-35 12 6-70 35v19l-12-6Z" fill="var(--tape,#bcbcb8)" stroke="#626260" stroke-width=".55"/>
+      <path d="M35-42.5l70-35M29-45.5l12 6" stroke-width=".7"/>
+      <use href="#barcode" transform="matrix(1 -.5 0 1 80 -21)"/>
+      <path d="M117 4l15-7.5m-10 1v-8m-2 4l2-4 2 2m4 3v-8m-2 4l2-4 2 2" stroke-width="1"/>
+      <path d="M6-5l10 5M6-8l15 7.5" stroke-width=".7"/>
+    </g>
+    <g id="orange" style="--lid:#ffab75;--side:#ec5117;--face:#ff6a26;--tape:#ff8a4e">
+      <use href="#box"/>
+    </g>
+    <g id="flat-box">
+      <path d="M0 0v-30l70-35 70 35V0L70 35Z" fill="#fff"/>
+      <path d="M0 0v-30l70 35v30Z" fill="#dededb"/>
+      <path d="M70 35V5l70-35V0Z" fill="#f8f8f6"/>
+      <path d="M29-15.5l70-35 12 6-70 35v14l-12-6Z" fill="#bcbcb8" stroke-width=".55"/>
+      <use href="#barcode" transform="matrix(1 -.5 0 1 80 8)"/>
+    </g>
+    <g id="post">
+      <path d="M-4 1l7 3 11-5-7-3Z" fill="#858581"/>
+      <path d="M0 0v-266l6-3 5 2.5v266L5 2.5Z" fill="white"/>
+      <path d="M0 0v-266l5 2.5v266Z" fill="#ababaa"/>
+      <g transform="matrix(1 -.5 0 1 5 2.5)">
+        <path d="M0 0v-266h6V0Z" fill="url(#slots)"/>
+      </g>
+    </g>
+    <g id="brace">
+      <path d="M6-251l81 122-81 42 81 120M87-212L6-169l81 121L6-5" stroke-width="5"/>
+      <path d="M6-251l81 122-81 42 81 120M87-212L6-169l81 121L6-5" stroke="#ddd" stroke-width="2.8"/>
+    </g>
+    <g id="shelf">
+      <path d="M0 0l336-168 88 44L88 44Z" fill="#d3d3ce"/>
+      <path d="M0 0l88 44v10L0 10Z" fill="#aaa9a5"/>
+      <path d="M0 0l88 44v10L0 10Z" fill="url(#hatch)"/>
+      <path d="M88 44l336-168v10L88 54Z" fill="#fff"/>
+      <path d="M88 52l336-168" stroke-width=".65"/>
+    </g>
+    <g id="bracket" transform="skewY(-26.565)">
+      <rect x="-5" y="-2" width="17" height="14" fill="#e5e5e3"/>
+      <path d="M-2 2h.5m0 5H-2M9 2h.5M9 7h.5" stroke-width="1.8"/>
+    </g>
+    <g id="upright">
+      <use href="#post"/>
+      <use href="#bracket" y="-19"/>
+      <use href="#bracket" y="-101"/>
+      <use href="#bracket" y="-183"/>
+    </g>
+    <g id="pallet">
+      <path d="M0 0l124-62 90 45L90 45Z" fill="#dadad6"/>
+      <path d="M0 0l90 45V29L0-16Z" fill="#adada8"/>
+      <path d="M90 45l124-62v-16L90 29Z" fill="#f9f9f7"/>
+      <path d="M0-16l124-62 90 45L90 29Z" fill="#eee" />
+      <path d="M18-7L142-69M36 2l124-62M54 11l124-62M72 20l124-62" stroke-width=".8"/>
+      <path d="M0-12l90 45 124-62M0-3l90 45 124-62"/>
+      <path d="M98 29l48-24v9L98 38Zm56-28 52-26v9L154 10ZM8-8L41 8.5v9L8 1Zm41 20.5L82 29v9L49 21.5Z" fill="#484845"/>
+    </g>
+  </defs>
+  <path d="M0 0h600v560H0Z" fill="url(#grid)" mask="url(#floor)" stroke="none"/>
+  <path d="M45 372h10m-5-5v10m490-87h10m-5-5v10M228 510h10m-5-5v10m288-35h10m-5-5v10" stroke="#aaa"/>
+  <g transform="translate(50 456)">
+    <path d="M-16 4l350-175 111 56L95 60Z" fill="#20201c" opacity=".08" stroke="none"/>
+    <path d="M0 0l336-168 95 47L95 47Z" fill="url(#hatch)" opacity=".42" stroke="none"/>
+    <use href="#post" x="336" y="-168"/>
+    <use href="#post" x="168" y="-84"/>
+    <use href="#brace" x="336" y="-168"/>
+    <use href="#brace" x="168" y="-84"/>
+    <g transform="translate(0 -23)">
+      <use href="#shelf"/>
+      <use href="#box" x="260" y="-121"/>
+      <use href="#box" x="184" y="-83"/>
+      <use href="#flat-box" x="92" y="-37"/>
+      <use href="#flat-box" x="92" y="-67"/>
+      <use href="#box" x="16" y="1"/>
+    </g>
+    <g transform="translate(0 -105)">
+      <use href="#shelf"/>
+      <use href="#flat-box" x="260" y="-121"/>
+      <use href="#flat-box" x="260" y="-151"/>
+      <use href="#orange" x="184" y="-83"/>
+      <use href="#box" x="92" y="-37"/>
+      <use href="#box" x="16" y="1"/>
+    </g>
+    <g transform="translate(0 -187)">
+      <use href="#shelf"/>
+      <use href="#box" x="260" y="-121"/>
+      <use href="#box" x="184" y="-83"/>
+      <use href="#box" x="92" y="-37"/>
+      <use href="#orange" x="16" y="1"/>
+    </g>
+    <use href="#post"/>
+    <use href="#brace"/>
+    <use href="#upright" x="88" y="44"/>
+    <use href="#upright" x="256" y="-40"/>
+    <use href="#upright" x="424" y="-124"/>
+  </g>
+  <g transform="translate(334 469)">
+    <path d="M-12 4l133-67 108 54L96 58Z" fill="#252520" opacity=".1" stroke="none"/>
+    <use href="#pallet"/>
+    <g transform="translate(66 -42) scale(.83)">
+      <use href="#box"/>
+      <use href="#box" y="-60"/>
+    </g>
+    <g transform="translate(5 -12) scale(.83)">
+      <use href="#box"/>
+      <use href="#orange" y="-60"/>
+    </g>
+  </g>
+</svg>

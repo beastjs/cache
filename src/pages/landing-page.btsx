@@ -1,0 +1,109 @@
+import { useEffect, useState } from 'octane'
+import { getCurrentUser, subscribeToAuthState } from '@/lib/firebase'
+import InventorySignIn from '@/components/InventorySignIn.btsx'
+import { Icon } from '@/lib/icons'
+import StockroomFooter from '@/components/StockroomFooter.btsx'
+
+module
+  const questions = [
+    {
+      question: 'How do I get started?',
+      answer: 'Select Get Started and sign in with Google. You can explore the sample catalog, add your own items, and edit quantities or prices.'
+    },
+    {
+      question: 'Where is my inventory saved?',
+      answer: 'Inventory edits stay in this browser on this device. Clearing site data removes those edits. Your signed-in account stores your warehouse settings and any copies you publish for viewers.'
+    },
+    {
+      question: 'Can I share inventory with my team?',
+      answer: 'Yes. Sign in, open Settings, and invite viewers by email. They can see a read-only copy of your inventory. Select Publish updates to refresh it or remove a viewer to revoke access.'
+    },
+    {
+      question: 'Can I customize my warehouse?',
+      answer: 'In Settings, choose a warehouse type or enter your own, select a currency, and add an optional address. Changing currency updates the display without converting your prices.'
+    }
+  ]
+
+setup
+  const [requested, setRequested] = useState(false)
+  const [showSignIn, setShowSignIn] = useState(false)
+
+  function cancelSignIn() {
+    setRequested(false)
+    setShowSignIn(false)
+  }
+
+  useEffect(() => {
+    if (!requested) return
+    // Wait for Firebase to restore a saved session before showing the dialog.
+    return subscribeToAuthState(() => {
+      if (getCurrentUser()) {
+        cancelSignIn()
+        window.location.assign('/inventory')
+      } else {
+        setShowSignIn(true)
+      }
+    })
+  }, [requested])
+
+div.landing#top
+  header.landing-header
+    a.landing-brand(href="#top" aria-label="Stockroom home")
+      svg(viewBox="0 0 36 36" width={34} height={34} fill="currentColor" aria-hidden={true})
+        path(d="M2 10 18 2l16 8-16 8z" fill="var(--accent)")
+        path(d="m2 13 14.5 7.2v14L2 27zm32 0-14.5 7.2v14L34 27z")
+      | Stockroom
+    nav(aria-label="Main navigation")
+      a.landing-link(href="#features") Features
+      a.landing-link(href="#faq") FAQ
+      button.button.primary.landing-open(type="button" onClick={() => setRequested(true)})
+        | Inventory
+
+  main
+    section.landing-hero(aria-labelledby="landing-title")
+      div.hero-copy
+        p.hero-kicker Inventory management
+        h1#landing-title
+          | Inventory,
+          br
+          | in order
+          span .
+        p.hero-description Track stock levels, compare prices, and share your warehouse inventory with your team.
+        button.button.primary.hero-action(type="button" onClick={() => setRequested(true)})
+          | Get Started
+          Icon(name="arrow-right" size={20})
+      img.hero-warehouse(src="/warehouse.svg" alt="" width={600} height={560} fetchpriority="high")
+
+    section.landing-features#features(aria-label="Features")
+      div
+        svg(viewBox="0 0 32 32" aria-hidden={true})
+          path(d="M3 10 16 3l13 7v13l-13 7-13-7zM3 10l13 7 13-7M16 17v13")
+          path(d="m9.5 6.5 13 7V19" stroke="var(--accent)")
+        h2 Stock tracking
+        p Find items by name or SKU and update quantities as stock moves.
+      div
+        svg(viewBox="0 0 32 32" aria-hidden={true})
+          path(d="M4 4v24h25M10 21v-6m7 6V9")
+          path(d="M24 21V4" stroke="var(--accent)")
+        h2 Inventory value
+        p Compare market and sell prices per item and see what your stock is worth.
+      div
+        svg(viewBox="0 0 32 32" aria-hidden={true})
+          circle(cx="12" cy="10" r="6")
+          path(d="M2 27a10 9 0 0 1 20 0")
+          path(d="M22 5a5 5 0 0 1 0 10m2 4a8 8 0 0 1 6 8" stroke="var(--accent)")
+        h2 Viewer access
+        p Invite people by email to view a read-only copy of your inventory.
+
+    section.landing-faq#faq(aria-labelledby="faq-title")
+      h2#faq-title Frequently asked questions
+      div
+        each entry in questions key entry.question
+          details
+            summary
+              | #{entry.question}
+              Icon(name="plus" size={20})
+            p #{entry.answer}
+  StockroomFooter(backToTop={true})
+  if showSignIn
+    InventorySignIn(onClose={cancelSignIn})

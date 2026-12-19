@@ -1,3 +1,24 @@
+export const warehouseTypeGroups = [
+  {
+    label: 'Storage and production',
+    types: ['General storage', 'Bulk storage', 'Raw materials', 'Metal fabrication', 'Finished goods']
+  },
+  {
+    label: 'Distribution and fulfillment',
+    types: ['Distribution', 'Fulfillment', 'Cross-docking', 'Last-mile delivery', 'Returns processing']
+  },
+  {
+    label: 'Specialized storage',
+    types: ['Cold storage', 'Frozen storage', 'Climate-controlled storage', 'Hazardous materials', 'Pharmaceuticals']
+  },
+  {
+    label: 'Ownership and trade',
+    types: ['Private warehouse', 'Public warehouse', 'Cooperative warehouse', 'Bonded warehouse', 'Free trade zone']
+  }
+]
+
+export const warehouseTypes = new Set(warehouseTypeGroups.flatMap(group => group.types))
+
 export const warehouseCurrencies = {
   USD: 'US dollar',
   PHP: 'Philippine peso',

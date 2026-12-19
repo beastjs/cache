@@ -1,0 +1,21 @@
+import { useLayoutEffect, useRef } from 'octane'
+import { Icon } from '@/lib/icons'
+import Auth from './Auth.btsx'
+
+props { onClose }: { onClose: () => void }
+
+setup
+  const dialog = useRef<HTMLDialogElement | null>(null)
+  useLayoutEffect(() => {
+    dialog.current?.showModal()
+  }, [])
+
+dialog.inventory-sign-in(ref={dialog} aria-labelledby="sign-in-title" aria-describedby="sign-in-description" onClose={onClose})
+  svg(viewBox="0 0 36 36" width={40} height={40} fill="currentColor" aria-hidden={true})
+    path(d="M2 10 18 2l16 8-16 8z" fill="var(--accent)")
+    path(d="m2 13 14.5 7.2v14L2 27zm32 0-14.5 7.2v14L34 27z")
+  h2#sign-in-title Sign in to Stockroom
+  p#sign-in-description Use your Google account to sign-in.
+  Auth(user={null} checkingSession={false})
+  button.icon-button(type="button" aria-label="Close" onClick={() => dialog.current?.close()})
+    Icon(name="close" size={19})

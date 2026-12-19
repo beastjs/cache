@@ -8,6 +8,10 @@ bun install
 bun run dev
 ```
 
+Select **Get Started** or **Inventory** and sign in with Google. Bookmark
+`/inventory` to return to the catalog. Configure the hosting server to serve
+`index.html` for that path.
+
 Stockroom includes a sample metal fabrication catalog. Add or edit items,
 quantities, and per-unit market and sell prices. Use List to scan
 the catalog or Swipe to browse items one at a time.

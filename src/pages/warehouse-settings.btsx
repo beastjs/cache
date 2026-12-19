@@ -2,12 +2,17 @@ import type { User } from 'firebase/auth'
 import { useEffect, useState } from 'octane'
 import { loadInventory } from '@/inventory'
 import { getWarehouseSettings, inviteWarehouseViewer, listWarehouseViewers, publishWarehouse, revokeWarehouseViewer, saveWarehouseSettings } from '@/lib/convex/warehouse'
-import { isWarehouseSettings, loadWarehouseSettings, viewerEmail, warehouseCurrencies, warehouseViewerUrl } from '@/warehouse-settings'
+import { isWarehouseSettings, loadWarehouseSettings, viewerEmail, warehouseCurrencies, warehouseTypeGroups, warehouseTypes, warehouseViewerUrl } from '@/warehouse-settings'
 
 props { user }: { user: User }
 
 setup
   const [settings, setSettings] = useState(loadWarehouseSettings)
+  const [selectedType, setSelectedType] = useState<string | null>(null)
+  const [customType, setCustomType] = useState<string | null>(null)
+  const savedPreset = warehouseTypes.has(settings.type) ? settings.type : ''
+  const typeChoice = selectedType ?? savedPreset
+  const customTypeValue = customType ?? (savedPreset ? '' : settings.type)
   const [settingsLoading, setSettingsLoading] = useState(true)
   const [savingSettings, setSavingSettings] = useState(false)
   const [viewers, setViewers] = useState<string[]>([])
@@ -49,7 +54,7 @@ setup
     setSettingsMessage('')
     const form = new FormData(event.currentTarget as HTMLFormElement)
     const next = {
-      type: String(form.get('type') ?? '').trim(),
+      type: String(form.get('type') || form.get('customType') || '').trim(),
       currency: form.get('currency'),
       address: String(form.get('address') ?? '').trim()
     }
@@ -139,7 +144,7 @@ setup
 div.warehouse-settings
   header.settings-heading
     h1 Warehouse settings
-    a.button.secondary(href="?") Back to inventory
+    a.button.secondary(href="/inventory") Back to inventory
 
   section.settings-section(aria-labelledby="warehouse-details-title")
     h2#warehouse-details-title Warehouse details
@@ -148,15 +153,18 @@ div.warehouse-settings
     else
       form.settings-form(onSubmit={saveSettings})
         div.field-pair
-          label.field
-            span Type of warehouse
-            input(name="type" required maxlength={80} defaultValue={settings.type} list="warehouse-types")
-            datalist#warehouse-types
-              option(value="General storage")
-              option(value="Raw materials")
-              option(value="Distribution")
-              option(value="Cold storage")
-              option(value="Fulfillment")
+          div.field
+            label(for="warehouse-type") Type of warehouse
+            select#warehouse-type(name="type" value={typeChoice} onChange={(event: Event) => setSelectedType((event.target as HTMLSelectElement).value)})
+              each group in warehouseTypeGroups key group.label
+                optgroup(label={group.label})
+                  each preset in group.types key preset
+                    option(value={preset}) #{preset}
+              option(value="") Other (specify)
+            if typeChoice === ''
+              label.field
+                span Custom warehouse type
+                input(name="customType" required maxlength={80} value={customTypeValue} onInput={(event: Event) => setCustomType((event.target as HTMLInputElement).value)})
           div.field
             label(for="warehouse-currency") Currency
             select#warehouse-currency(name="currency" defaultValue={settings.currency})

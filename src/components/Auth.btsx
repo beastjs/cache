@@ -90,7 +90,7 @@ div.auth-control
               if user.email && user.email !== accountTitle
                 PopoverDescription(className="auth-account-email") #{user.email}
             div.auth-popover-actions
-              a.button.secondary.auth-action(href="?page=settings") Settings
+              a.button.secondary.auth-action(href="/?page=settings") Settings
               button.button.secondary.auth-action(type="button" aria-disabled={busy} aria-busy={busy} onClick={() => updateSession('sign-out')}) #{pending === 'sign-out' ? 'Signing out…' : 'Sign out'}
               if error
                 p.auth-error(role="alert") #{error}

@@ -102,10 +102,7 @@ setup
 fragment
   header.topbar
     div.layout-width.topbar-inner
-      div.brand
-        // span.brand-mark
-          // Icon(name="box" size={20})
-        span Stockroom
+      a.brand(href="/") Stockroom
       div.topbar-actions
         Auth(user={user} checkingSession={checkingSession})
         if !sharedInventory && itemId === null
@@ -125,7 +122,7 @@ fragment
               p #{settings.type} · #{settings.currency} · Read only
               if settings.address
                 p.shared-address #{settings.address}
-            a.button.secondary(href="?") Back to inventory
+            a.button.secondary(href="/inventory") Back to inventory
     //     header.page-heading
     //       div
     //         h1 Inventory

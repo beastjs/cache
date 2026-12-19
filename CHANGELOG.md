@@ -4,6 +4,9 @@ All notable changes to `cache` will be recorded here.
 
 ## [Unreleased]
 
+- Added a Stockroom landing page with an illustrated warehouse, feature overview, and FAQ.
+- Get Started and Inventory open a Google sign-in dialog on the landing page before navigating to `/inventory`. Existing catalog links retain their view and item selection.
+- Expanded the warehouse type dropdown to 20 grouped options and kept custom warehouse types editable.
 - Added a warehouse inventory with editable quantities and prices, list and swipe browsing, and browser-local storage.
 - Added `fb:claims:check` to look up Firebase custom claims by email or UID.
 - Fixed a Google Auth deprecation warning when Firebase Admin loads a service account from environment variables.
