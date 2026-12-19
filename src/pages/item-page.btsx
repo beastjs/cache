@@ -21,8 +21,11 @@ setup
   const equipment = equipmentCategories.some(category => category === item?.category)
   useEffect(() => {
     const title = document.title
-    document.title = `${item?.name ?? 'Item not found'} · Stockroom`
-    return () => { document.title = title }
+    const itemTitle = `${item?.name ?? 'Item not found'} · Stockroom`
+    document.title = itemTitle
+    return () => {
+      if (document.title === itemTitle) document.title = title
+    }
   }, [item?.name])
 
 section.item-page(aria-labelledby="item-title")

@@ -8,11 +8,20 @@ bun install
 bun run dev
 ```
 
-Select **Get Started** or **Inventory** and sign in with Google. Bookmark
-`/inventory` to return to the catalog. Configure the hosting server to serve
-`index.html` for that path.
+Select **Get Started** or **Inventory** and sign in with Google. Stockroom opens
+`/overview` after sign-in and when you visit the home page with an active session.
+Overview shows warehouse totals, the five largest categories by unit count,
+and the five items with the fewest units left. Configure the hosting server
+to serve `index.html` for `/overview`, `/inventory`, and `/settings`. These routes
+share a dashboard layout so the sidebar and header stay mounted during navigation.
+Existing `?page=settings` bookmarks open `/settings`.
 
-Stockroom includes a sample metal fabrication catalog. Add or edit items,
+Select **Inventory** in the sidebar to open **Main warehouse** with your
+existing inventory and sample metal fabrication catalog. Select **Add warehouse**
+to create an empty warehouse. Each warehouse has its own settings, viewer
+list, and stock totals. Bookmark the selected warehouse URL to return to it.
+
+Add or edit items,
 quantities, and per-unit market and sell prices. Use List to scan
 the catalog or Swipe to browse items one at a time.
 

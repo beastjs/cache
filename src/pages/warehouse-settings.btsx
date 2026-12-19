@@ -1,18 +1,14 @@
-import type { User } from 'firebase/auth'
+import WarehouseFields from '@/components/WarehouseFields.btsx'
+import { Link } from '@octanejs/tanstack-router'
+import { useDashboard } from '@/lib/dashboard'
 import { useEffect, useState } from 'octane'
 import { loadInventory } from '@/inventory'
 import { getWarehouseSettings, inviteWarehouseViewer, listWarehouseViewers, publishWarehouse, revokeWarehouseViewer, saveWarehouseSettings } from '@/lib/convex/warehouse'
-import { isWarehouseSettings, loadWarehouseSettings, viewerEmail, warehouseCurrencies, warehouseTypeGroups, warehouseTypes, warehouseViewerUrl } from '@/warehouse-settings'
-
-props { user }: { user: User }
+import { isWarehouseSettings, loadWarehouseSettings, viewerEmail, warehouseViewerUrl } from '@/warehouse-settings'
 
 setup
+  const { user, active: { id: warehouseId }, onSave } = useDashboard()
   const [settings, setSettings] = useState(loadWarehouseSettings)
-  const [selectedType, setSelectedType] = useState<string | null>(null)
-  const [customType, setCustomType] = useState<string | null>(null)
-  const savedPreset = warehouseTypes.has(settings.type) ? settings.type : ''
-  const typeChoice = selectedType ?? savedPreset
-  const customTypeValue = customType ?? (savedPreset ? '' : settings.type)
   const [settingsLoading, setSettingsLoading] = useState(true)
   const [savingSettings, setSavingSettings] = useState(false)
   const [viewers, setViewers] = useState<string[]>([])
@@ -27,14 +23,14 @@ setup
 
   useEffect(() => {
     let active = true
-    getWarehouseSettings(user).then(saved => {
+    getWarehouseSettings(user, warehouseId).then(saved => {
       if (active && saved) setSettings(saved)
     }).catch(() => {
       if (active) setSettingsError('Could not load your saved warehouse settings. Check the connection and try again.')
     }).finally(() => {
       if (active) setSettingsLoading(false)
     })
-    listWarehouseViewers(user).then(result => {
+    listWarehouseViewers(user, warehouseId).then(result => {
       if (active) {
         setViewers(result.viewers)
         setShareId(result.shareId)
@@ -45,7 +41,7 @@ setup
       if (active) setBusy(false)
     })
     return () => { active = false }
-  }, [user.uid])
+  }, [user.uid, warehouseId])
 
   async function saveSettings(event: SubmitEvent) {
     event.preventDefault()
@@ -64,7 +60,8 @@ setup
     }
     setSavingSettings(true)
     try {
-      await saveWarehouseSettings(user, next)
+      await saveWarehouseSettings(user, next, warehouseId)
+      onSave(next)
       setSettings(next)
       setSettingsMessage('Warehouse settings saved.')
     } catch {
@@ -101,7 +98,7 @@ setup
       return
     }
     void changeSharing(async () => {
-      const id = await inviteWarehouseViewer(user, email, loadInventory())
+      const id = await inviteWarehouseViewer(user, email, loadInventory(warehouseId), warehouseId)
       setShareId(id)
       setViewers(existing => [...existing, email].sort())
       setViewerAddress('')
@@ -111,7 +108,7 @@ setup
 
   function removeViewer(email: string) {
     void changeSharing(async () => {
-      await revokeWarehouseViewer(user, email)
+      await revokeWarehouseViewer(user, email, warehouseId)
       setViewers(existing => existing.filter(viewer => viewer !== email))
       setShareMessage(`Access removed for ${email}.`)
     }, 'Could not remove viewer access. Try again.')
@@ -119,7 +116,7 @@ setup
 
   function publishUpdates() {
     void changeSharing(async () => {
-      await publishWarehouse(user, loadInventory())
+      await publishWarehouse(user, loadInventory(warehouseId), warehouseId)
       setShareMessage('Viewer inventory updated.')
     }, 'Could not publish the inventory. Check the connection and try again.')
   }
@@ -144,7 +141,7 @@ setup
 div.warehouse-settings
   header.settings-heading
     h1 Warehouse settings
-    a.button.secondary(href="/inventory") Back to inventory
+    Link(className="button secondary" to="/inventory" search={{ warehouse: warehouseId }}) Back to inventory
 
   section.settings-section(aria-labelledby="warehouse-details-title")
     h2#warehouse-details-title Warehouse details
@@ -152,28 +149,8 @@ div.warehouse-settings
       p(role="status") Loading warehouse details…
     else
       form.settings-form(onSubmit={saveSettings})
-        div.field-pair
-          div.field
-            label(for="warehouse-type") Type of warehouse
-            select#warehouse-type(name="type" value={typeChoice} onChange={(event: Event) => setSelectedType((event.target as HTMLSelectElement).value)})
-              each group in warehouseTypeGroups key group.label
-                optgroup(label={group.label})
-                  each preset in group.types key preset
-                    option(value={preset}) #{preset}
-              option(value="") Other (specify)
-            if typeChoice === ''
-              label.field
-                span Custom warehouse type
-                input(name="customType" required maxlength={80} value={customTypeValue} onInput={(event: Event) => setCustomType((event.target as HTMLInputElement).value)})
-          div.field
-            label(for="warehouse-currency") Currency
-            select#warehouse-currency(name="currency" defaultValue={settings.currency})
-              each entry in Object.entries(warehouseCurrencies) key entry[0]
-                option(value={entry[0]}) #{entry[0]} · #{entry[1]}
+        WarehouseFields(settings={settings})
         p.settings-hint Changing currency updates how prices are displayed. Enter new prices if you need to convert the amounts.
-        label.field
-          span Address (optional)
-          textarea(name="address" rows={3} maxlength={500} autocomplete="street-address" defaultValue={settings.address})
         div.settings-form-actions
           button.button.primary(type="submit" disabled={savingSettings}) #{savingSettings ? 'Saving…' : 'Save settings'}
           p(role="status") #{settingsMessage}

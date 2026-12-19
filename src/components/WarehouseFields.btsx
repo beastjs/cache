@@ -1,0 +1,35 @@
+import { useId, useState } from 'octane'
+import { warehouseCurrencies, warehouseTypeGroups, warehouseTypes, type WarehouseSettings } from '@/warehouse-settings'
+
+props { settings }: { settings: WarehouseSettings }
+
+setup
+  const prefix = useId()
+  const [selectedType, setSelectedType] = useState<string | null>(null)
+  const [customType, setCustomType] = useState<string | null>(null)
+  const savedPreset = warehouseTypes.has(settings.type) ? settings.type : ''
+  const typeChoice = selectedType ?? savedPreset
+  const customTypeValue = customType ?? (savedPreset ? '' : settings.type)
+
+fragment
+  div.field-pair
+    div.field
+      label(for={prefix + "-type"}) Type of warehouse
+      select(id={prefix + "-type"} name="type" value={typeChoice} onChange={(event: Event) => setSelectedType((event.target as HTMLSelectElement).value)})
+        each group in warehouseTypeGroups key group.label
+          optgroup(label={group.label})
+            each preset in group.types key preset
+              option(value={preset}) #{preset}
+        option(value="") Other (specify)
+      if typeChoice === ''
+        label.field
+          span Custom warehouse type
+          input(name="customType" required maxlength={80} value={customTypeValue} onInput={(event: Event) => setCustomType((event.target as HTMLInputElement).value)})
+    div.field
+      label(for={prefix + "-currency"}) Currency
+      select(id={prefix + "-currency"} name="currency" defaultValue={settings.currency})
+        each entry in Object.entries(warehouseCurrencies) key entry[0]
+          option(value={entry[0]}) #{entry[0]} · #{entry[1]}
+  label.field
+    span Address (optional)
+    textarea(name="address" rows={3} maxlength={500} autocomplete="street-address" defaultValue={settings.address})

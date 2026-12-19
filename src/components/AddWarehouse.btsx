@@ -1,0 +1,53 @@
+import type { User } from 'firebase/auth'
+import { useLayoutEffect, useRef, useState } from 'octane'
+import { createWarehouse, type Warehouse } from '@/lib/convex/warehouse'
+import { isWarehouseSettings, type WarehouseCurrency } from '@/warehouse-settings'
+import WarehouseFields from './WarehouseFields.btsx'
+import { Icon } from '@/lib/icons'
+
+props { user, names, currency, onCreated, onClose }: { user: User; names: string[]; currency: WarehouseCurrency; onCreated: (warehouse: Warehouse & { name: string }) => void; onClose: () => void }
+
+setup
+  const dialog = useRef<HTMLDialogElement | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  useLayoutEffect(() => { dialog.current?.showModal() }, [])
+
+  async function submit(event: SubmitEvent) {
+    event.preventDefault()
+    if (busy) return
+    const form = new FormData(event.currentTarget as HTMLFormElement)
+    const name = String(form.get('name') ?? '').trim()
+    const settings = {
+      type: String(form.get('type') || form.get('customType') || '').trim(),
+      currency: form.get('currency'),
+      address: String(form.get('address') ?? '').trim()
+    }
+    if (!name || !isWarehouseSettings(settings)) return setError('Enter a warehouse name and type.')
+    if (names.some(existing => existing.toLowerCase() === name.toLowerCase())) return setError('Choose a different warehouse name.')
+    setError('')
+    setBusy(true)
+    try {
+      const id = await createWarehouse(user, name, settings)
+      onCreated({ id, name, settings })
+    } catch {
+      setBusy(false)
+      setError('Could not create the warehouse. Check your connection and try again.')
+    }
+  }
+
+dialog.editor.new-warehouse(ref={dialog} aria-labelledby="add-title" onClose={onClose} onCancel={(event: Event) => { if (busy) event.preventDefault() }})
+  header.editor-heading
+    h2#add-title Add warehouse
+    button.icon-button(type="button" disabled={busy} aria-label="Close" onClick={() => dialog.current?.close()})
+      Icon(name="close" size={18})
+  form.editor-form.settings-form(onSubmit={submit})
+    label.field
+      span Warehouse name
+      input(name="name" required autofocus maxlength={80} placeholder="e.g. North depot")
+    WarehouseFields(settings={{ type: 'General storage', currency, address: '' }})
+    if error
+      p.form-error(role="alert") #{error}
+    footer.editor-actions
+      button.button.secondary(type="button" disabled={busy} onClick={() => dialog.current?.close()}) Cancel
+      button.button.primary(type="submit" disabled={busy}) #{busy ? 'Creating…' : 'Create warehouse'}

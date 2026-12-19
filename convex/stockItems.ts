@@ -31,11 +31,11 @@ async function requireAvailableSku(ctx: MutationCtx, warehouseId: Id<'warehouses
 }
 
 export const list = query({
-  args: { paginationOpts: paginationOptsValidator },
+  args: { warehouseId: v.optional(v.id('warehouses')), paginationOpts: paginationOptsValidator },
   returns: paginationResultValidator(stockItem),
-  handler: async (ctx, { paginationOpts }) => {
+  handler: async (ctx, { warehouseId, paginationOpts }) => {
     const identity = await requireIdentity(ctx)
-    const warehouse = await ownedWarehouse(ctx, identity.tokenIdentifier)
+    const warehouse = await ownedWarehouse(ctx, identity.tokenIdentifier, warehouseId)
     if (!warehouse) return { page: [], isDone: true, continueCursor: '' }
 
     return ctx.db.query('stockItems')
@@ -52,12 +52,12 @@ export const get = query({
 })
 
 export const create = mutation({
-  args: { item: stockItemFields },
+  args: { warehouseId: v.optional(v.id('warehouses')), item: stockItemFields },
   returns: v.id('stockItems'),
-  handler: async (ctx, { item }) => {
+  handler: async (ctx, { warehouseId: selectedId, item }) => {
     const identity = await requireIdentity(ctx)
     const fields = normalizeItem(item)
-    const warehouse = await ownedWarehouse(ctx, identity.tokenIdentifier)
+    const warehouse = await ownedWarehouse(ctx, identity.tokenIdentifier, selectedId)
     const warehouseId = warehouse?._id ?? await ctx.db.insert('warehouses', {
       owner: identity.tokenIdentifier, settings: defaultSettings
     })

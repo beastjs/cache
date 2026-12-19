@@ -1,0 +1,7 @@
+import App from '@/App.btsx'
+import { useDashboard } from '@/lib/dashboard'
+
+setup
+  const { user, active } = useDashboard()
+
+App(user={user} checkingSession={false} warehouseName={active.name} warehouseId={active.id} accountSettings={active.settings})

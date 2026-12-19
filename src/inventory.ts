@@ -33,7 +33,9 @@ const seed: InventoryItem[] = [
   { id: 'hydraulic-press-brake', name: 'Hydraulic Press Brake', sku: 'EQ-PB-40', category: 'Press brakes', description: '40 ton · 4′ bending length', quantity: 1, marketCents: 1220000, sellCents: 1490000, createdAt: 0 },
 ]
 
-export const storagePrefix = 'stockroom.inventory.v1.'
+export function storagePrefix(warehouseId?: string) {
+  return warehouseId ? `stockroom.warehouse.${warehouseId}.` : 'stockroom.inventory.v1.'
+}
 export const formatCount = new Intl.NumberFormat('en-US').format
 
 function priceParts(cents: number | bigint) {
@@ -114,14 +116,15 @@ function isInventoryItem(value: unknown): value is InventoryItem {
     && isNonnegativeInteger(item.createdAt)
 }
 
-export function loadInventory() {
-  const items = new Map(seed.map(item => [item.id, item]))
+export function loadInventory(warehouseId?: string, keys?: string[]) {
+  const prefix = storagePrefix(warehouseId)
+  const items = new Map((warehouseId ? [] : seed).map(item => [item.id, item]))
   try {
-    for (const key of Object.keys(localStorage)) {
-      if (!key.startsWith(storagePrefix)) continue
+    for (const key of keys ?? Object.keys(localStorage)) {
+      if (!key.startsWith(prefix)) continue
       try {
         const item: unknown = JSON.parse(localStorage.getItem(key) ?? 'null')
-        if (isInventoryItem(item) && key === storagePrefix + item.id) items.set(item.id, item)
+        if (isInventoryItem(item) && key === prefix + item.id) items.set(item.id, item)
       } catch {
         // A malformed entry can be skipped without affecting the rest of the catalog.
       }
@@ -141,7 +144,7 @@ function readCents(value: string) {
 
 type SaveResult = { items: InventoryItem[] } | { error: string }
 
-export function saveItem(form: FormData, original: InventoryItem | null): SaveResult {
+export function saveItem(form: FormData, original: InventoryItem | null, warehouseId?: string): SaveResult {
   const field = (name: string) => String(form.get(name) ?? '').trim()
   const name = field('name')
   const quantityText = field('quantity')
@@ -158,7 +161,7 @@ export function saveItem(form: FormData, original: InventoryItem | null): SaveRe
 
   const id = original?.id ?? Array.from(crypto.getRandomValues(new Uint32Array(4)), word => word.toString(16).padStart(8, '0')).join('')
   const sku = field('sku').toUpperCase() || original?.sku || `STK-${id.slice(0, 8).toUpperCase()}`
-  const items = loadInventory()
+  const items = loadInventory(warehouseId)
   if (items.some(item => item.id !== id && item.sku.toUpperCase() === sku)) return { error: 'That SKU already belongs to another item.' }
 
   const item: InventoryItem = {
@@ -166,9 +169,9 @@ export function saveItem(form: FormData, original: InventoryItem | null): SaveRe
     description: field('description'), createdAt: original?.createdAt ?? Date.now()
   }
   try {
-    localStorage.setItem(storagePrefix + id, JSON.stringify(item))
+    localStorage.setItem(storagePrefix(warehouseId) + id, JSON.stringify(item))
   } catch {
     return { error: 'Could not save this item. Check that browser storage is available and try again.' }
   }
-  return { items: loadInventory() }
+  return { items: loadInventory(warehouseId) }
 }

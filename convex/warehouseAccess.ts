@@ -1,4 +1,5 @@
 import { ConvexError, type Infer } from 'convex/values'
+import type { Id } from './_generated/dataModel'
 import type { MutationCtx, QueryCtx } from './_generated/server'
 import type { warehouseSettings } from './warehouseValidators'
 
@@ -12,6 +13,12 @@ export async function requireIdentity(ctx: QueryCtx | MutationCtx) {
   return identity
 }
 
-export function ownedWarehouse(ctx: QueryCtx | MutationCtx, owner: string) {
-  return ctx.db.query('warehouses').withIndex('by_owner', q => q.eq('owner', owner)).unique()
+export async function ownedWarehouse(ctx: QueryCtx | MutationCtx, owner: string, id?: Id<'warehouses'>) {
+  if (id) {
+    const warehouse = await ctx.db.get('warehouses', id)
+    if (warehouse?.owner !== owner) throw new ConvexError('Warehouse not found.')
+    return warehouse
+  }
+  // The original warehouse remains the default for legacy clients and bookmarks.
+  return ctx.db.query('warehouses').withIndex('by_owner', q => q.eq('owner', owner)).first()
 }

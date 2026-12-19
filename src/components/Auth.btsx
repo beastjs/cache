@@ -1,3 +1,4 @@
+import { Link } from '@octanejs/tanstack-router'
 import { Popover } from '@octanejs/base-ui/popover'
 import { FirebaseError } from 'firebase/app'
 import type { User } from 'firebase/auth'
@@ -35,9 +36,10 @@ module
     return 'Could not sign in. Try again.'
   }
 
-props { user, checkingSession }: { user: User | null; checkingSession: boolean }
+props { user, checkingSession, warehouseId }: { user: User | null; checkingSession: boolean; warehouseId?: string }
 
 setup
+  const [open, setOpen] = useState(false)
   const [pending, setPending] = useState<'sign-in' | 'sign-out' | null>(null)
   const [error, setError] = useState('')
   const signInButton = useRef<HTMLButtonElement | null>(null)
@@ -78,7 +80,7 @@ setup
 
 div.auth-control
   if user
-    PopoverRoot
+    PopoverRoot(open={open} onOpenChange={setOpen})
       PopoverTrigger(className="button secondary auth-button" title="Account options")
         span.auth-identity #{account}
         Icon(name="chevron-down" size={14})
@@ -90,7 +92,7 @@ div.auth-control
               if user.email && user.email !== accountTitle
                 PopoverDescription(className="auth-account-email") #{user.email}
             div.auth-popover-actions
-              a.button.secondary.auth-action(href="/?page=settings") Settings
+              Link(className="button secondary auth-action" to="/settings" search={warehouseId ? { warehouse: warehouseId } : {}} onClick={() => setOpen(false)}) Settings
               button.button.secondary.auth-action(type="button" aria-disabled={busy} aria-busy={busy} onClick={() => updateSession('sign-out')}) #{pending === 'sign-out' ? 'Signing out…' : 'Sign out'}
               if error
                 p.auth-error(role="alert") #{error}

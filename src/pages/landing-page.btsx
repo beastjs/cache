@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'octane'
-import { getCurrentUser, subscribeToAuthState } from '@/lib/firebase'
+import { useState } from 'octane'
 import InventorySignIn from '@/components/InventorySignIn.btsx'
 import { Icon } from '@/lib/icons'
 import StockroomFooter from '@/components/StockroomFooter.btsx'
@@ -25,26 +24,7 @@ module
   ]
 
 setup
-  const [requested, setRequested] = useState(false)
   const [showSignIn, setShowSignIn] = useState(false)
-
-  function cancelSignIn() {
-    setRequested(false)
-    setShowSignIn(false)
-  }
-
-  useEffect(() => {
-    if (!requested) return
-    // Wait for Firebase to restore a saved session before showing the dialog.
-    return subscribeToAuthState(() => {
-      if (getCurrentUser()) {
-        cancelSignIn()
-        window.location.assign('/inventory')
-      } else {
-        setShowSignIn(true)
-      }
-    })
-  }, [requested])
 
 div.landing#top
   header.landing-header
@@ -56,7 +36,7 @@ div.landing#top
     nav(aria-label="Main navigation")
       a.landing-link(href="#features") Features
       a.landing-link(href="#faq") FAQ
-      button.button.primary.landing-open(type="button" onClick={() => setRequested(true)})
+      button.button.primary.landing-open(type="button" onClick={() => setShowSignIn(true)})
         | Inventory
 
   main
@@ -69,7 +49,7 @@ div.landing#top
           | in order
           span .
         p.hero-description Track stock levels, compare prices, and share your warehouse inventory with your team.
-        button.button.primary.hero-action(type="button" onClick={() => setRequested(true)})
+        button.button.primary.hero-action(type="button" onClick={() => setShowSignIn(true)})
           | Get Started
           Icon(name="arrow-right" size={20})
       img.hero-warehouse(src="/warehouse.svg" alt="" width={600} height={560} fetchpriority="high")
@@ -106,4 +86,4 @@ div.landing#top
             p #{entry.answer}
   StockroomFooter(backToTop={true})
   if showSignIn
-    InventorySignIn(onClose={cancelSignIn})
+    InventorySignIn(onClose={() => setShowSignIn(false)})

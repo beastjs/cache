@@ -1,4 +1,5 @@
 import { createSerializer, parseAsString, parseAsStringLiteral, useQueryStates } from '@octanejs/nuqs'
+import { Link } from '@octanejs/tanstack-router'
 import type { User } from 'firebase/auth'
 import { useEffect, useState } from 'octane'
 import { Icon } from './lib/icons'
@@ -16,6 +17,8 @@ module
     user: User | null
     checkingSession: boolean
     sharedInventory?: SharedWarehouse
+    warehouseName?: string
+    warehouseId?: string
     accountSettings?: WarehouseSettings | null
   }
   const inventorySearch = {
@@ -25,10 +28,10 @@ module
   }
   const serializeInventorySearch = createSerializer(inventorySearch)
 
-props { user, checkingSession, sharedInventory, accountSettings }: AppProps
+props { user, checkingSession, sharedInventory, accountSettings, warehouseId, warehouseName }: AppProps
 
 setup
-  const [items, setItems] = useState(loadInventory)
+  const [items, setItems] = useState(() => loadInventory(warehouseId))
   const [localSettings, setLocalSettings] = useState(loadWarehouseSettings)
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<Category | ''>('')
@@ -39,7 +42,7 @@ setup
   useEffect(() => {
     const refreshSettings = () => setLocalSettings(loadWarehouseSettings())
     const refresh = (event: StorageEvent) => {
-      if (event.key === null || event.key.startsWith(storagePrefix)) setItems(loadInventory())
+      if (event.key === null || event.key.startsWith(storagePrefix(warehouseId))) setItems(loadInventory(warehouseId))
       if (event.key === null || event.key === warehouseSettingsStorageKey) refreshSettings()
     }
     window.addEventListener('storage', refresh)
@@ -91,7 +94,7 @@ setup
     setEditor({ item })
   }
   const submit = (form: FormData, item: InventoryItem | null) => {
-    const result = saveItem(form, item)
+    const result = saveItem(form, item, warehouseId)
     if ('error' in result) return result.error
     setItems(result.items)
     if (!item) clearFilters()
@@ -100,15 +103,12 @@ setup
   }
 
 fragment
-  header.topbar
-    div.layout-width.topbar-inner
-      a.brand(href="/") Stockroom
-      div.topbar-actions
-        Auth(user={user} checkingSession={checkingSession})
-        if !sharedInventory && itemId === null
-          button.button.primary.add-button(type="button" onClick={() => openEditor(null)})
-            Icon(name="plus" className='size-4')
-            | Add item
+  if sharedInventory
+    header.topbar
+      div.layout-width.topbar-inner
+        a.brand(href="/") Stockroom
+        div.topbar-actions
+          Auth(user={user} checkingSession={checkingSession})
 
   main.layout-width.workspace
     if itemId !== null
@@ -122,15 +122,16 @@ fragment
               p #{settings.type} · #{settings.currency} · Read only
               if settings.address
                 p.shared-address #{settings.address}
-            a.button.secondary(href="/inventory") Back to inventory
-    //     header.page-heading
-    //       div
-    //         h1 Inventory
-    //         // p Stock levels and pricing for your fabrication warehouse.
-    //       button.button.primary.add-button(type="button" onClick={() => openEditor(null)})
-    //         Icon(name="plus" size={19})
-    //         | Add item
-    //
+            Link(className="button secondary" to="/inventory") Back to inventory
+        else
+          header.page-heading
+            div
+              h1 #{warehouseName}
+              p #{settings.type} · #{settings.currency}
+            button.button.primary.add-button(type="button" onClick={() => openEditor(null)})
+              Icon(name="plus" size={16})
+              | Add item
+
         dl.summary(aria-label="Inventory totals")
           div
             dt Stock items
@@ -165,7 +166,13 @@ fragment
                     option(value={option}) #{option}
                 Icon(name="chevron-down" size={15})
 
-          if !filtered.length
+          if !inventory.length
+            div.empty-state
+              Icon(name="box" size={30})
+              p No stock items yet.
+              if !sharedInventory
+                button.button.secondary(type="button" onClick={() => openEditor(null)}) Add your first item
+          elseif !filtered.length
             div.empty-state
               p No items match your filters.
               button.button.secondary(type="button" onClick={clearFilters}) Clear filters
@@ -226,7 +233,10 @@ fragment
           Icon(name="check" size={16})
           span #{message}
 
-  StockroomFooter(itemCount={itemId === null ? itemCount : undefined})
+  if sharedInventory
+    StockroomFooter(itemCount={itemId === null ? itemCount : undefined})
+  elseif itemId === null
+    p.layout-width.dashboard-count(aria-live="polite") #{itemCount}
 
   if editor
     ItemEditor(item={editor.item} currency={settings.currency} onSave={submit} onClose={() => setEditor(null)})

@@ -1,0 +1,117 @@
+import { useEffect, useState } from 'octane'
+import { Icon } from '@/lib/icons'
+import { Link } from '@octanejs/tanstack-router'
+import { useDashboard, type DashboardWarehouse } from '@/lib/dashboard'
+import { formatCount, formatMoney, loadInventory, materialPhoto, summarize } from '@/inventory'
+import { loadWarehouseSettings } from '@/warehouse-settings'
+
+module
+  function readOverview(warehouses: DashboardWarehouse[]) {
+    let keys: string[] = []
+    try { keys = Object.keys(localStorage) } catch { /* Use the sample inventory. */ }
+    const rows = warehouses.map(({ id, name, settings = loadWarehouseSettings() }) => {
+      const items = loadInventory(id, keys)
+      return { id, name, settings, items, ...summarize(items) }
+    })
+    const categories = new Map<string, bigint>()
+    const items = rows.flatMap(row => row.items.map(item => {
+      categories.set(item.category, (categories.get(item.category) ?? 0n) + BigInt(item.quantity))
+      return { item, warehouse: row.name, id: row.id }
+    }))
+    const units = rows.reduce((sum, row) => sum + row.units, 0n)
+    const out = items.filter(({ item }) => item.quantity === 0).length
+    const lowest = items.sort((a, b) => a.item.quantity - b.item.quantity).slice(0, 5)
+    const top = [...categories].sort((a, b) => Number(b[1] - a[1])).slice(0, 5)
+    return { rows, units, count: items.length, out, lowest, top }
+  }
+
+setup
+  const { warehouses, failed, onAdd, retry } = useDashboard()
+  const [data, setData] = useState(() => readOverview(warehouses))
+  useEffect(() => {
+    const refresh = () => setData(readOverview(warehouses))
+    window.addEventListener('storage', refresh)
+    window.addEventListener('pageshow', refresh)
+    return () => {
+      window.removeEventListener('storage', refresh)
+      window.removeEventListener('pageshow', refresh)
+    }
+  }, [warehouses])
+
+main.layout-width.workspace.overview
+  header.page-heading
+    div
+      h1 Overview
+      p Stock across all warehouses in this browser
+    button.button.primary(type="button" onClick={onAdd})
+      Icon(name="plus" size={16})
+      | Add Warehouse
+  if failed
+    p.overview-warning(role="alert")
+      | Only the main warehouse is available.
+      button(type="button" onClick={retry}) Retry
+  dl.summary(aria-label="All warehouse totals")
+    div
+      dt Warehouses
+      dd #{formatCount(data.rows.length)}
+    div
+      dt Stock items
+      dd #{formatCount(data.count)}
+    div
+      dt Units on hand
+      dd #{formatCount(data.units)}
+    div
+      dt Out of stock
+      dd #{formatCount(data.out)}
+
+  section.overview-locations(aria-labelledby="warehouses-title")
+    h2#warehouses-title Warehouses
+    div.location-line.location-labels(aria-hidden="true")
+      span Warehouse
+      span Items
+      span Units
+      span Market value
+      span Sell value
+    each row in data.rows key row.id ?? 'main'
+      Link(className="location-line" to="/inventory" search={{ warehouse: row.id }})
+        div
+          strong #{row.name}
+          small #{row.settings.type} · #{row.settings.currency}
+        span
+          small Items
+          | #{formatCount(row.items.length)}
+        span
+          small Units
+          | #{formatCount(row.units)}
+        span
+          small Market value
+          | #{formatMoney(row.market, false, row.settings.currency)}
+        span
+          small Sell value
+          | #{formatMoney(row.sell, false, row.settings.currency)}
+        Icon(name="chevron-right" size={16})
+
+  div.overview-columns
+    section(aria-labelledby="category-title")
+      h2#category-title Units by category
+      each entry in data.top key entry[0]
+        div.category-volume
+          span #{entry[0]}
+          span #{formatCount(entry[1])}
+          div.volume-track
+            div(style={{ width: data.units ? String(Number(entry[1]) / Number(data.units) * 100) + '%' : '0%' }})
+    section(aria-labelledby="lowest-title")
+      h2#lowest-title Lowest stock
+      each entry in data.lowest key `${entry.id}:${entry.item.id}`
+        scope
+          setup const photo = materialPhoto(entry.item)
+          Link(className="low-stock-row" to="/inventory" search={{ warehouse: entry.id, item: entry.item.id }})
+            if photo
+              img(src={photo} alt="" width={36} height={36})
+            else
+              Icon(name="box" size={24})
+            div
+              strong #{entry.item.name}
+              small #{entry.warehouse}
+            span #{entry.item.quantity === 0 ? 'Out of stock' : formatCount(entry.item.quantity) + (entry.item.quantity === 1 ? ' unit' : ' units')}
+            Icon(name="chevron-right" size={14})

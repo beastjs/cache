@@ -1,3 +1,4 @@
+import { paginationOptsValidator, paginationResultValidator } from 'convex/server'
 import { ConvexError, v, type Infer } from 'convex/values'
 import type { Id } from './_generated/dataModel'
 import { mutation, query, type MutationCtx, type QueryCtx } from './_generated/server'
@@ -61,26 +62,61 @@ async function publishInventory(ctx: MutationCtx, warehouseId: Id<'warehouses'>,
   await ctx.db.patch('warehouses', warehouseId, { publishedSettings: settings })
 }
 
-export const getSettings = query({
-  args: {},
-  returns: v.union(warehouseSettings, v.null()),
-  handler: async ctx => {
+const scope = { warehouseId: v.optional(v.id('warehouses')) }
+
+export const list = query({
+  args: { paginationOpts: paginationOptsValidator },
+  returns: paginationResultValidator(v.object({
+    id: v.id('warehouses'), name: v.optional(v.string()), settings: warehouseSettings
+  })),
+  handler: async (ctx, { paginationOpts }) => {
     const identity = await requireIdentity(ctx)
-    return (await ownedWarehouse(ctx, identity.tokenIdentifier))?.settings ?? null
+    const result = await ctx.db.query('warehouses')
+      .withIndex('by_owner', q => q.eq('owner', identity.tokenIdentifier))
+      .paginate(paginationOpts)
+    return { ...result, page: result.page.map(({ _id, name, settings }) => ({ id: _id, name, settings })) }
+  }
+})
+
+function normalizeSettings(settings: Settings) {
+  const next = { ...settings, type: settings.type.trim(), address: settings.address.trim() }
+  if (!next.type || next.type.length > 80 || next.address.length > 500) {
+    throw new ConvexError('Enter a warehouse type and an address of up to 500 characters.')
+  }
+  return next
+}
+
+export const create = mutation({
+  args: { name: v.string(), settings: warehouseSettings },
+  returns: v.id('warehouses'),
+  handler: async (ctx, args) => {
+    const { tokenIdentifier: owner } = await requireIdentity(ctx)
+    const name = args.name.trim()
+    if (!name || name.length > 80) throw new ConvexError('Enter a warehouse name of up to 80 characters.')
+    const settings = normalizeSettings(args.settings)
+    if (!await ownedWarehouse(ctx, owner)) {
+      await ctx.db.insert('warehouses', { owner, settings: defaultSettings })
+    }
+    return ctx.db.insert('warehouses', { owner, name, settings })
+  }
+})
+
+export const getSettings = query({
+  args: scope,
+  returns: v.union(warehouseSettings, v.null()),
+  handler: async (ctx, { warehouseId: selectedId }) => {
+    const identity = await requireIdentity(ctx)
+    return (await ownedWarehouse(ctx, identity.tokenIdentifier, selectedId))?.settings ?? null
   }
 })
 
 export const saveSettings = mutation({
-  args: { settings: warehouseSettings },
+  args: { ...scope, settings: warehouseSettings },
   returns: v.null(),
-  handler: async (ctx, { settings }) => {
+  handler: async (ctx, { warehouseId: selectedId, settings }) => {
     const identity = await requireIdentity(ctx)
-    const next = { ...settings, type: settings.type.trim(), address: settings.address.trim() }
-    if (!next.type || next.type.length > 80 || next.address.length > 500) {
-      throw new ConvexError('Enter a warehouse type and an address of up to 500 characters.')
-    }
-
-    const warehouse = await ownedWarehouse(ctx, identity.tokenIdentifier)
+    const next = normalizeSettings(settings)
+    const warehouse = await ownedWarehouse(ctx, identity.tokenIdentifier, selectedId)
     if (warehouse) await ctx.db.patch('warehouses', warehouse._id, { settings: next })
     else await ctx.db.insert('warehouses', { owner: identity.tokenIdentifier, settings: next })
     return null
@@ -88,11 +124,11 @@ export const saveSettings = mutation({
 })
 
 export const listViewers = query({
-  args: {},
+  args: scope,
   returns: v.object({ shareId: v.union(v.id('warehouses'), v.null()), viewers: v.array(v.string()) }),
-  handler: async ctx => {
+  handler: async (ctx, { warehouseId: selectedId }) => {
     const identity = await requireIdentity(ctx)
-    const warehouse = await ownedWarehouse(ctx, identity.tokenIdentifier)
+    const warehouse = await ownedWarehouse(ctx, identity.tokenIdentifier, selectedId)
     if (!warehouse?.publishedSettings) return { shareId: null, viewers: [] }
 
     const viewers = await warehouseViewers(ctx, warehouse._id).take(maxViewers)
@@ -101,16 +137,16 @@ export const listViewers = query({
 })
 
 export const inviteViewer = mutation({
-  args: { email: v.string(), items: v.array(inventoryItem) },
+  args: { ...scope, email: v.string(), items: v.array(inventoryItem) },
   returns: v.id('warehouses'),
-  handler: async (ctx, { email, items }) => {
+  handler: async (ctx, { warehouseId: selectedId, email, items }) => {
     const identity = await requireIdentity(ctx)
     const viewerEmail = normalizeEmail(email)
     if (viewerEmail === identity.email?.trim().toLowerCase()) {
       throw new ConvexError('Enter a different viewer email address.')
     }
 
-    const warehouse = await ownedWarehouse(ctx, identity.tokenIdentifier)
+    const warehouse = await ownedWarehouse(ctx, identity.tokenIdentifier, selectedId)
     const warehouseId = warehouse?._id ?? await ctx.db.insert('warehouses', {
       owner: identity.tokenIdentifier, settings: defaultSettings
     })
@@ -129,11 +165,11 @@ export const inviteViewer = mutation({
 })
 
 export const publish = mutation({
-  args: { items: v.array(inventoryItem) },
+  args: { ...scope, items: v.array(inventoryItem) },
   returns: v.null(),
-  handler: async (ctx, { items }) => {
+  handler: async (ctx, { warehouseId: selectedId, items }) => {
     const identity = await requireIdentity(ctx)
-    const warehouse = await ownedWarehouse(ctx, identity.tokenIdentifier)
+    const warehouse = await ownedWarehouse(ctx, identity.tokenIdentifier, selectedId)
     if (!warehouse?.publishedSettings) throw new ConvexError('Invite a viewer before publishing inventory.')
     await publishInventory(ctx, warehouse._id, warehouse.settings, items)
     return null
@@ -141,12 +177,12 @@ export const publish = mutation({
 })
 
 export const revokeViewer = mutation({
-  args: { email: v.string() },
+  args: { ...scope, email: v.string() },
   returns: v.null(),
-  handler: async (ctx, { email }) => {
+  handler: async (ctx, { warehouseId: selectedId, email }) => {
     const identity = await requireIdentity(ctx)
     const viewerEmail = normalizeEmail(email)
-    const warehouse = await ownedWarehouse(ctx, identity.tokenIdentifier)
+    const warehouse = await ownedWarehouse(ctx, identity.tokenIdentifier, selectedId)
     if (!warehouse) return null
 
     const viewer = await warehouseViewer(ctx, warehouse._id, viewerEmail)

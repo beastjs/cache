@@ -5,6 +5,7 @@ import { inventoryItem, stockItemFields, warehouseSettings } from './warehouseVa
 export default defineSchema({
   warehouses: defineTable({
     owner: v.string(),
+    name: v.optional(v.string()),
     settings: warehouseSettings,
     publishedSettings: v.optional(warehouseSettings)
   }).index('by_owner', ['owner']),

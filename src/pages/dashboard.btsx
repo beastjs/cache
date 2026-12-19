@@ -1,0 +1,170 @@
+import type { User } from 'firebase/auth'
+import { useState, useEffect, useRef } from 'octane'
+import { Link, Outlet, useLocation, useNavigate } from '@octanejs/tanstack-router'
+import { listWarehouses, type Warehouse } from '@/lib/convex/warehouse'
+import { DashboardContext, type DashboardWarehouse } from '@/lib/dashboard'
+import type { WarehouseSettings } from '@/warehouse-settings'
+import { Icon } from '@/lib/icons'
+import Auth from '@/components/Auth.btsx'
+import StockroomFooter from '@/components/StockroomFooter.btsx'
+import AddWarehouse from '@/components/AddWarehouse.btsx'
+
+module
+  const main = { name: 'Main warehouse' }
+
+props { user }: { user: User }
+
+setup
+  const navigate = useNavigate()
+  const pathname = useLocation({ select: location => location.pathname })
+  const overview = pathname === '/overview'
+  const title = overview ? 'Overview' : pathname === '/settings' ? 'Settings' : 'Inventory'
+  const requested = useLocation({ select: location => location.search.warehouse })
+  const [warehouses, setWarehouses] = useState<DashboardWarehouse[]>([main])
+  const [attempt, setAttempt] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [compact, setCompact] = useState(() => {
+    try { return localStorage.getItem('stockroom.sidebar') === 'compact' }
+    catch { return false }
+  })
+  const [drawer, setDrawer] = useState(false)
+  const menuButton = useRef<HTMLButtonElement | null>(null)
+  const closeButton = useRef<HTMLButtonElement | null>(null)
+  const active = overview || !requested ? warehouses[0] : warehouses.find(row => row.id === requested)
+  const id = active?.id
+  const search = { warehouse: id }
+  const retry = () => {
+    setLoading(true)
+    setFailed(false)
+    setAttempt(n => n + 1)
+  }
+
+  useEffect(() => {
+    document.title = `${title} · Stockroom`
+  }, [title])
+
+  const closeDrawer = () => {
+    setDrawer(false)
+    requestAnimationFrame(() => menuButton.current?.focus())
+  }
+
+  function toggleSidebar() {
+    setCompact(!compact)
+    try { localStorage.setItem('stockroom.sidebar', compact ? 'expanded' : 'compact') }
+    catch { /* The sidebar still works without saved preferences. */ }
+  }
+
+  useEffect(() => {
+    let alive = true
+    listWarehouses(user).then(rows => {
+      if (!alive) return
+      const settings = rows.find(row => !row.name)?.settings
+      const others = rows.flatMap(row => row.name ? [{ ...row, name: row.name }] : [])
+      setWarehouses([{ ...main, settings }, ...others])
+    }).catch(() => {
+      if (alive) setFailed(true)
+    }).finally(() => {
+      if (alive) setLoading(false)
+    })
+    return () => { alive = false }
+  }, [user.uid, attempt])
+
+  useEffect(() => {
+    if (!drawer) return
+    closeButton.current?.focus()
+    const desktop = window.matchMedia('(min-width: 1001px)')
+    const reset = () => setDrawer(false)
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeDrawer()
+    }
+    window.addEventListener('keydown', dismiss)
+    desktop.addEventListener('change', reset)
+    return () => {
+      window.removeEventListener('keydown', dismiss)
+      desktop.removeEventListener('change', reset)
+    }
+  }, [drawer])
+
+  function warehouseCreated(warehouse: Warehouse & { name: string }) {
+    setAdding(false)
+    setWarehouses(rows => [...rows, warehouse])
+    void navigate({ to: '/inventory', search: { warehouse: warehouse.id } })
+  }
+
+  function saveSettings(settings: WarehouseSettings) {
+    setWarehouses(rows => rows.map(row => row.id === id ? { ...row, settings } : row))
+  }
+
+  function addWarehouse() {
+    setDrawer(false)
+    setAdding(true)
+  }
+
+div.dashboard(data-compact={compact} data-drawer={drawer})
+  if drawer
+    button.drawer-shade(type="button" tabindex={-1} aria-label="Dismiss sidebar" onClick={closeDrawer})
+  aside#warehouse-sidebar(aria-label="Sidebar")
+    div.rail-top
+      Link(className="brand" to="/overview" onClick={() => setDrawer(false)} aria-label="Stockroom home")
+        Icon(name="box" size={20})
+        span Stockroom
+      button.icon-button.rail-toggle(type="button" aria-label={compact ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!compact} onClick={toggleSidebar})
+        svg(width={17} height={17} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.35} aria-hidden={true})
+          rect(x="2" y="3" width="12" height="10" rx="1.5")
+          path(d="M6 3v10")
+      button.icon-button.drawer-control(ref={closeButton} type="button" aria-label="Close sidebar" onClick={closeDrawer})
+        Icon(name="close" size={18})
+    nav(aria-label="Warehouse navigation")
+      section
+        h2 Workspace
+        Link(to="/overview" onClick={() => setDrawer(false)} title="Overview")
+          svg(viewBox="0 0 20 20" width={17} height={17} fill="none" stroke="currentColor" strokeWidth={1.5} aria-hidden={true})
+            rect(x="2" y="2" width="6" height="6" rx="1")
+            rect(x="12" y="2" width="6" height="6" rx="1")
+            rect(x="2" y="12" width="6" height="6" rx="1")
+            rect(x="12" y="12" width="6" height="6" rx="1")
+          span Overview
+        Link(to="/inventory" search={search} onClick={() => setDrawer(false)} title="Inventory")
+          Icon(name="list" size={17})
+          span Inventory
+        Link(to="/settings" search={search} onClick={() => setDrawer(false)} title="Settings")
+          svg(viewBox="0 0 20 20" width={17} height={17} fill="none" stroke="currentColor" strokeWidth={1.5} aria-hidden={true})
+            path(d="M2 6h5m4 0h7M2 14h8m4 0h4")
+            circle(cx="9" cy="6" r="2")
+            circle(cx="12" cy="14" r="2")
+          span Settings
+      section.warehouse-links
+        h2 Warehouses
+        each row in warehouses key row.id ?? 'main'
+          Link(to="/inventory" search={{ warehouse: row.id }} activeOptions={{ explicitUndefined: true }} onClick={() => setDrawer(false)} aria-current={!overview && row === active ? 'true' : undefined} title={row.name} aria-label={row.name})
+            b #{row.name.charAt(0).toUpperCase()}
+            span #{row.name}
+        button.rail-add(type="button" title="Add warehouse" disabled={loading} onClick={addWarehouse})
+          Icon(name="plus" size={17})
+          span Add warehouse
+        if failed
+          button(type="button" onClick={retry}) Retry loading warehouses
+    StockroomFooter
+  div.dashboard-body(inert={drawer})
+    header.dashboard-bar
+      button.icon-button.drawer-control(ref={menuButton} type="button" aria-label="Open sidebar" aria-expanded={drawer} aria-controls="warehouse-sidebar" onClick={() => setDrawer(true)})
+        Icon(name="menu" size={19})
+      if !overview && !loading && active
+        fragment
+          Link(to="/inventory" search={search}) #{active.name}
+          Icon(name="chevron-right" size={13})
+      span #{title}
+      Auth(user={user} checkingSession={false} warehouseId={id})
+    if loading
+      p.layout-width.workspace(role="status") Loading warehouses…
+    elseif !active
+      div.layout-width.workspace
+        p(role="alert") #{failed ? 'Could not load this warehouse.' : 'This warehouse is unavailable.'}
+        Link(className="button secondary" to="/inventory") Open main warehouse
+    else
+      DashboardContext(key={id ?? 'main'} value={{ user, warehouses, active, failed, retry, onAdd: addWarehouse, onSave: saveSettings }})
+        Outlet
+  if adding
+    AddWarehouse(user={user} names={warehouses.map(row => row.name)} currency={active?.settings?.currency ?? 'USD'} onCreated={warehouseCreated} onClose={() => setAdding(false)})
